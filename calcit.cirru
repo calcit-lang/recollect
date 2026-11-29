@@ -1174,6 +1174,11 @@
             :code $ quote $ let
                 named $ recollect.patch/PatchPathSegment :index 1
                 anonymous $ :: :index 1
+                enum-identity $ fn (value)
+                  hint-fn $ Fn Dynamic
+                    -> $ Option EnumDef
+                    :open :reflect
+                  if (enum? value) (enum-definition value) (raise |Expected-enum-after-patch)
                 opts $ {}
                 budget $ unlimited-diff-budget &unit
                 expected $ [] $ schema/change-op :replace named
@@ -1184,13 +1189,9 @@
                 [] $ schema/change-op :replace anonymous
                 , backward
               assert= (enum-definition named)
-                let
-                    patched $ recollect.patch/patch-twig anonymous forward
-                  if (enum? patched) (enum-definition patched) (raise |Expected-enum-after-patch)
+                enum-identity $ recollect.patch/patch-twig anonymous forward
               assert= (enum-definition anonymous)
-                let
-                    patched $ recollect.patch/patch-twig named backward
-                  if (enum? patched) (enum-definition patched) (raise |Expected-enum-after-patch)
+                enum-identity $ recollect.patch/patch-twig named backward
               match (diff-twig-budgeted anonymous named opts budget)
                 (:complete changes _) (assert= expected changes)
                 _ $ raise |Expected-a-complete-diff
@@ -1599,6 +1600,7 @@
           :schema $ quote $ Fn A B (Map Tag Tag)
             -> $ List recollect.schema/change-op
             :generics A B
+            :open :reflect
         'diff-twig-iterate-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware recursive value dispatcher.")
           :code $ quote $ defn diff-twig-iterate-budgeted (state a b options)
             if (consume-visited! state)
@@ -1632,6 +1634,7 @@
             -> $ List recollect.schema/change-op
             :generics A B
             :features :state
+            :open :reflect
         'emit-change $ %{} 'CodeEntry
           :doc "|Return a singleton change list only when one emitted-operation unit is available."
           :code $ quote $ defn emit-change (state change)
@@ -1929,8 +1932,8 @@
                     swap! calls inc
                     , value
                 reset-twig-memo!
-                assert= true $ nil? $ memo-twig-by :nil build nil
-                assert= true $ nil? $ memo-twig-by :nil build nil
+                assert= nil $ memo-twig-by :nil build nil
+                assert= nil $ memo-twig-by :nil build nil
                 assert= false $ decode-map-as (memo-twig-by :false build false) 'Bool
                 assert= false $ decode-map-as (memo-twig-by :false build false) 'Bool
                 assert= 0 $ decode-map-as (memo-twig-by :zero build 0) 'Number
@@ -2189,6 +2192,7 @@
           :schema $ quote $ Fn Base
             -> $ Option Number
             :generics Base
+            :open :decode
           :tags $ #{} :scaffold
         'as-set $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn as-set (v)
@@ -2220,7 +2224,7 @@
               (map? base) (.assoc base k data)
               true $ raise-unsupported-container base
           :examples $ []
-          :schema $ quote $ Fn Base Key Value (-> Dynamic) (:generics Base Key Value) (:features :js-ffi)
+          :schema $ quote $ Fn Base Key Value (-> Dynamic) (:generics Base Key Value) (:features :js-ffi) (:open :decode)
         'patch-batch $ %{} 'CodeEntry
           :doc "|Wrap a list of public change-op values as a method-oriented PatchBatch."
           :code $ quote $ defn patch-batch (changes)
@@ -2285,6 +2289,7 @@
           :schema $ quote $ Fn Base Key
             -> $ Option Dynamic
             :generics Base Key
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |rejects-unsupported-containers)
               :code $ quote $ let
@@ -2433,7 +2438,7 @@
               (number? value) (PatchPathSegment :index value)
               true $ PatchPathSegment :key $ str value
           :examples $ []
-          :schema $ quote $ Fn K (-> PatchPathSegment) (:generics K)
+          :schema $ quote $ Fn K (-> PatchPathSegment) (:generics K) (:open :decode)
         'patch-set $ %{} 'CodeEntry
           :doc "|Apply set-splice patch by removing and adding elements to a set."
           :code $ quote $ defn patch-set (base removed added)
@@ -2528,13 +2533,13 @@
           :code $ quote $ defn patch-type-mismatch (path expected actual-val)
             PatchResult :err $ PatchError :type-mismatch path expected $ type-of actual-val
           :examples $ []
-          :schema $ quote $ Fn (List PatchPathSegment) Tag V (-> PatchResult) (:generics V)
+          :schema $ quote $ Fn (List PatchPathSegment) Tag V (-> PatchResult) (:generics V) (:open :reflect)
           :tags $ #{} :scaffold
         'patch-unsupported-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn patch-unsupported-container (path base)
             PatchResult :err $ PatchError :unsupported-container path $ type-of base
           :examples $ []
-          :schema $ quote $ Fn (List PatchPathSegment) Base (-> PatchResult) (:generics Base)
+          :schema $ quote $ Fn (List PatchPathSegment) Base (-> PatchResult) (:generics Base) (:open :reflect)
           :tags $ #{} :scaffold
         'patch-vector-append $ %{} 'CodeEntry
           :doc "|Append elements to a vector. Used for :vec-append operations."
@@ -2557,13 +2562,13 @@
           :code $ quote $ defn raise-patch-one-mismatch (base)
             raise $ str "|patch-one cannot apply this change to: " $ type-of base
           :examples $ []
-          :schema $ quote $ Fn Base (-> Never) (:generics Base)
+          :schema $ quote $ Fn Base (-> Never) (:generics Base) (:open :reflect)
           :tags $ #{} :scaffold
         'raise-unsupported-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn raise-unsupported-container (base)
             raise $ str "|Unsupported-patch-container-type: " $ type-of base
           :examples $ []
-          :schema $ quote $ Fn Base (-> Never) (:generics Base)
+          :schema $ quote $ Fn Base (-> Never) (:generics Base) (:open :reflect)
           :tags $ #{} :scaffold
         'resolve-struct-field-key $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn resolve-struct-field-key (k)
@@ -2577,6 +2582,7 @@
           :schema $ quote $ Fn K
             -> $ Option Tag
             :generics K
+            :open :decode
           :tags $ #{} :scaffold
         'try-patch-assoc $ %{} 'CodeEntry
           :doc "|Associate a validated patch result without raising."
@@ -2619,7 +2625,7 @@
                     (:none) (patch-type-mismatch path :field-key k)
                 true $ patch-unsupported-container path base
           :examples $ []
-          :schema $ quote $ Fn Base Key Value (List PatchPathSegment) (-> PatchResult) (:generics Base Key Value)
+          :schema $ quote $ Fn Base Key Value (List PatchPathSegment) (-> PatchResult) (:generics Base Key Value) (:open :decode)
           :tags $ #{} :scaffold
           :tests $ []
             %{} 'TestEntry (:name |checks-dynamic-struct-field-writes)
@@ -2636,12 +2642,12 @@
                 assert=
                   PatchResult :err $ PatchError :type-mismatch
                     append path $ PatchPathSegment :field :age
-                    , :field-value $ type-of |wrong
+                    , :field-value :string
                   try-patch-assoc base :age |wrong path
                 assert=
                   PatchResult :err $ PatchError :type-mismatch
                     append path $ PatchPathSegment :name |name
-                    , :field-value $ type-of 42
+                    , :field-value :number
                   try-patch-assoc base |name 42 path
                 assert= (PatchResult :ok 20) (try-patch-get base :age path)
                 assert= (PatchResult :ok |Ada) (try-patch-get base |name path)
@@ -2702,7 +2708,7 @@
                     (:none) (patch-type-mismatch path :field-key k)
                 true $ patch-unsupported-container path base
           :examples $ []
-          :schema $ quote $ Fn Base Key (List PatchPathSegment) (-> PatchResult) (:generics Base Key)
+          :schema $ quote $ Fn Base Key (List PatchPathSegment) (-> PatchResult) (:generics Base Key) (:open :decode)
           :tags $ #{} :scaffold
         'try-patch-one $ %{} 'CodeEntry
           :doc "|Apply one change operation atomically and return Result."
@@ -2933,22 +2939,18 @@
                       assert=
                         Result :err "|decode-map-as failed at $.score: expected number, got enum"
                         try-decode-map-as raw 'recollect.test.fixture/OptionalProfile
-                      if (map? raw)
-                        let
-                            decoded-name $ match (get raw :name)
-                              (:some value)
-                                if (string? value) value $ raise |expected-profile-name
-                              (:none) (raise |missing-profile-name)
-                            decoded-score $ match (get raw :score)
-                              (:some encoded)
-                                match encoded
-                                  (:some value)
-                                    if (number? value) (Some value) (raise |expected-profile-score)
-                                  (:none) None
-                                  _ $ raise |invalid-profile-option
-                              (:none) (raise |missing-profile-score)
-                          assert= typed-next $ recollect.test.fixture/OptionalProfile :name decoded-name :score decoded-score
-                        raise |expected-wire-map
+                      let
+                          raw-map $ decode-map-as raw $ Map Tag Dynamic
+                          decoded-name $ decode-map-as
+                            .unwrap $ get raw-map :name
+                            , String
+                          encoded $ .unwrap $ get raw-map :score
+                          decoded-score $ match encoded
+                            (:some value)
+                              Some $ decode-map-as value Number
+                            (:none) None
+                            _ $ raise |invalid-profile-option
+                        assert= typed-next $ recollect.test.fixture/OptionalProfile :name decoded-name :score decoded-score
                   (:err error)
                     raise $ patch-error-message error
                 assert= (recollect.test.fixture/OptionalProfile :name |Ada :score None) typed-old
@@ -3058,7 +3060,7 @@
                     true $ raise $ str "|recollect cannot decode change operation: " x
               raise $ str "|recollect cannot decode change operation: " x
           :examples $ []
-          :schema $ quote $ Fn Input (-> recollect.schema/change-op) (:generics Input)
+          :schema $ quote $ Fn Input (-> recollect.schema/change-op) (:generics Input) (:open :decode)
         'decode-changes $ %{} 'CodeEntry
           :doc "|在网络/EDN 边界逐项校验并重建 change-op 列表，替代对未知数据的 assert-type。"
           :code $ quote $ defn decode-changes (xs)
@@ -3145,7 +3147,7 @@
           :examples $ []
             quote $ literal? 123
             quote $ literal? $ [] 1 2
-          :schema $ quote $ Fn Input (-> Bool) (:generics Input)
+          :schema $ quote $ Fn Input (-> Bool) (:generics Input) (:open :reflect)
         'vec-add $ %{} 'CodeEntry
           :doc "|Append vector ys to vector xs. Returns a new vector with all elements from xs followed by all elements from ys."
           :code $ quote $ defn vec-add (xs ys)
@@ -3202,7 +3204,7 @@
           :code $ quote $ defn expect-number (v msg)
             if (number? v) v $ raise msg
           :examples $ []
-          :schema $ quote $ Fn Base String (-> Number) (:generics Base)
+          :schema $ quote $ Fn Base String (-> Number) (:generics Base) (:open :decode)
         'expect-set $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn expect-set (v msg)
             if (set? v) v $ raise msg
@@ -3403,7 +3405,7 @@
           :code $ quote $ defn test-list-arg-kind (a b)
             if (list? b) 1 0
           :examples $ []
-          :schema $ quote $ Fn Dynamic Dynamic (-> Number) (:features :js-ffi)
+          :schema $ quote $ Fn Dynamic Dynamic (-> Number) (:features :js-ffi) (:open :reflect)
         'test-list-arg-kind-call $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-list-arg-kind-call ()
             test-list-arg-kind 1 $ []
@@ -3545,7 +3547,7 @@
                 expect-number (&enum:nth patched 2) "|tuple probe expected a numeric payload"
                 raise "|tuple probe expected an Enum"
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :decode)
         'test-vector-append-op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-vector-append-op ()
             let
