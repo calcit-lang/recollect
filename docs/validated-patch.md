@@ -83,6 +83,12 @@ wire 补丁可能替换整个字段；不能把这个匿名值直接写进已经
 现有匿名 Option 协议。应用 decoder 应按自己的协议检查 tag、payload 和完整字段，
 构造真实的 `Option :some` / `Option :none` 后再建立 Store，不用 `assert-type` 或 unsafe 冒充转换。
 
+### 只接收纯 EDN 的消费者
+
+在 native 和 JS 上，若接收方需要保存或遍历纯 EDN 快照，可在 `try-patch-twig` 返回 `:ok raw` 后调用 `edn:from-dynamic raw`。成功分支取得封闭的 `EdnValue`；保存时用 `.to-edn`，读取时用 `edn:parse`。转换失败时保留上一份快照。这样布尔键 `true` 与数值键 `1` 仍可分别查询，嵌套列表中的 nil 也可以往返。
+
+同一个 `:replace` 操作还允许进程内发送名义 Struct。应用接收方可以取得原 Struct，纯 EDN 接收方在转换时会收到错误。应由知道目标类型的接收方选择自己的解码方式。`Any` 适合写入端已知封闭类型的进程内存储，无法作为这里的持久化格式。
+
 ## 恢复与查询
 
 补丁失败是协议信号，不是可以忽略的返回值。保留 `PatchError` 的路径信息，停止消费后续增量，
