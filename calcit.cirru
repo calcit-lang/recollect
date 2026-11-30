@@ -2959,6 +2959,36 @@
                     :score $ :: :none
                   , wire-old
               :tags $ #{} :struct-patch-boundary :unit
+            %{} 'TestEntry (:name |validates-edn-after-patching)
+              :code $ quote $ let
+                  old $ {} (true |old) (1 |old) (:removed 0)
+                  next $ {} (true |bool) (1 |number)
+                    :items $ [] nil $ {} (:enabled false)
+                  changes $ recollect.diff/diff-twig old next $ {}
+                  expected $ edn:parse $ format-cirru-edn next
+                match (try-patch-twig old changes)
+                  (:ok raw)
+                    do (assert= next raw)
+                      match (edn:from-dynamic raw)
+                        (:ok value)
+                          do
+                            assert= expected $ Result :ok value
+                            assert= expected $ edn:parse $ .to-edn value
+                        (:err message) (raise message)
+                  (:err error)
+                    raise $ patch-error-message error
+                let
+                    profile $ recollect.test.fixture/OptionalProfile :name |Ada :score None
+                    replacement $ [] $ schema/change-op :replace profile
+                  match (try-patch-twig old replacement)
+                    (:ok raw)
+                      do (assert= profile raw)
+                        match (edn:from-dynamic raw)
+                          (:err _) &unit
+                          (:ok _) (raise |expected-edn-to-reject-struct)
+                    (:err error)
+                      raise $ patch-error-message error
+              :tags $ #{} :unit
         'try-patch-twig-at $ %{} 'CodeEntry
           :doc "|Fold a patch batch at a diagnostic path, stopping at the first error."
           :code $ quote $ defn try-patch-twig-at (base changes path)
