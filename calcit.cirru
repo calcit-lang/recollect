@@ -1893,7 +1893,7 @@
                   and (&< old-len new-len) (list-prefix-eq? old-items new-items 0 old-len)
                   [] $ TwigChange :vec-append $ &list:slice new-items old-len new-len
                 (and (&> old-len new-len) (list-prefix-eq? new-items old-items 0 new-len))
-                  [] $ TwigChange :vec-drop $ &- old-len new-len
+                  [] $ TwigChange :vec-drop new-len
                 (&= old-len new-len)
                   diff-list-elements old-items new-items 0 old-len $ []
                 true $ [] $ TwigChange :replace (TwigVal :list new-items)
@@ -1971,6 +1971,26 @@
             strip-edn-wrapper $ format-cirru-edn s true
           :examples $ []
           :schema $ quote $ Fn String (-> String)
+        'fmt-edn-tag $ %{} 'CodeEntry
+          :doc "|Format Tag payload string into a valid single-token Cirru EDN keyword"
+          :code $ quote $ defn fmt-edn-tag (t)
+            let
+                s $ fmt-edn-str t
+                n $ &str:count s
+              if
+                and (&>= n 2)
+                  and
+                    &= 34 $ get-char-code $ &str:slice s 0 1
+                    &= 124 $ get-char-code $ &str:slice s 1 2
+                &str:concat (&str:slice s 0 1)
+                  &str:concat |: $ &str:slice s 2 n
+                if
+                  and (&>= n 1)
+                    &= 124 $ get-char-code $ &str:slice s 0 1
+                  &str:concat |: $ &str:slice s 1 n
+                  &str:concat |: t
+          :examples $ []
+          :schema $ quote $ Fn String (-> String)
         'fmt-entry-list $ %{} 'CodeEntry
           :doc "|Format List TwigEntry into (key val) pair expressions"
           :code $ quote $ defn fmt-entry-list (xs idx total acc)
@@ -2035,7 +2055,7 @@
         'fmt-twig-key $ %{} 'CodeEntry (:doc "|Format TwigKey into Cirru EDN token")
           :code $ quote $ defn fmt-twig-key (k)
             match k
-              (:tag t) (&str:concat |: t)
+              (:tag t) (fmt-edn-tag t)
               (:string s) (fmt-edn-str s)
               (:number n) (fmt-edn-num n)
           :examples $ []
@@ -2048,7 +2068,7 @@
               (:bool b) (if b |true |false)
               (:number n) (fmt-edn-num n)
               (:string s) (fmt-edn-str s)
-              (:tag t) (&str:concat |: t)
+              (:tag t) (fmt-edn-tag t)
               (:list items)
                 if
                   &= 0 $ &list:count items
@@ -2079,53 +2099,82 @@
                 fmt-change-list changes 0 (&list:count changes) ([])
           :examples $ []
           :schema $ quote $ Fn (List TwigChange) (-> String)
-          :tests $ [] $ %{} 'TestEntry (:name |roundtrips-with-recollect-decode-and-patch-twig)
-            :code $ quote $ let
-                old-tree $ TwigVal :map $ []
-                  twig-entry-tag |logged-in? $ TwigVal :bool true
-                  twig-entry-tag |reel-length $ TwigVal :number 1
-                  twig-entry-tag |tags $ TwigVal :list $ [] (TwigVal :string |a)
-                  twig-entry-tag |emotions $ TwigVal :map $ []
-                    twig-entry-str |e1 $ TwigVal :map $ []
-                      twig-entry-tag |text $ TwigVal :string |Calm
-                      twig-entry-tag |score $ TwigVal :number 1
-                    twig-entry-str |e2 $ TwigVal :map $ []
-                      twig-entry-tag |text $ TwigVal :string |Old
-                      twig-entry-tag |score $ TwigVal :number 0
-                new-tree $ TwigVal :map $ []
-                  twig-entry-tag |logged-in? $ TwigVal :bool true
-                  twig-entry-tag |reel-length $ TwigVal :number 2
-                  twig-entry-tag |tags $ TwigVal :list $ [] (TwigVal :string |a) (TwigVal :string |b)
-                  twig-entry-tag |emotions $ TwigVal :map $ []
-                    twig-entry-str |e1 $ TwigVal :map $ []
-                      twig-entry-tag |text $ TwigVal :string "|Very Calm"
-                      twig-entry-tag |score $ TwigVal :number 2
-                    twig-entry-str |e3 $ TwigVal :map $ []
-                      twig-entry-tag |text $ TwigVal :string |Joy
-                      twig-entry-tag |score $ TwigVal :number 3
-                  twig-entry-tag |count $ TwigVal :number 5
-                init-frame $ format-patch-frame $ [] (TwigChange :replace old-tree)
-                init-parsed $ parse-cirru-edn init-frame
-                init-ops $ recollect.schema/decode-changes $ &enum:nth init-parsed 1
-                applied-init $ recollect.patch/patch-twig nil init-ops
-                delta-changes $ diff-twig-val old-tree new-tree
-                delta-frame $ format-patch-frame delta-changes
-                delta-parsed $ parse-cirru-edn delta-frame
-                delta-ops $ recollect.schema/decode-changes $ &enum:nth delta-parsed 1
-                applied-delta $ recollect.patch/patch-twig applied-init delta-ops
-              assert= :patch $ &enum:nth delta-parsed 0
-              assert= (get applied-delta :reel-length) (Some 2)
-              assert= (get applied-delta :count) (Some 5)
-              assert= (get applied-delta :tags)
-                Some $ [] |a |b
-              assert=
-                get-in applied-delta $ [] :emotions |e1 :text
-                Result :ok "|Very Calm"
-              assert=
-                get-in applied-delta $ [] :emotions |e3 :text
-                Result :ok |Joy
-              assert= false $ .ok? $ get-in applied-delta ([] :emotions |e2)
-            :tags $ #{} :unit
+          :tests $ []
+            %{} 'TestEntry (:name |roundtrips-with-recollect-decode-and-patch-twig)
+              :code $ quote $ let
+                  old-tree $ TwigVal :map $ []
+                    twig-entry-tag |logged-in? $ TwigVal :bool true
+                    twig-entry-tag |reel-length $ TwigVal :number 1
+                    twig-entry-tag |tags $ TwigVal :list $ [] (TwigVal :string |a)
+                    twig-entry-tag |emotions $ TwigVal :map $ []
+                      twig-entry-str |e1 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string |Calm
+                        twig-entry-tag |score $ TwigVal :number 1
+                      twig-entry-str |e2 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string |Old
+                        twig-entry-tag |score $ TwigVal :number 0
+                  new-tree $ TwigVal :map $ []
+                    twig-entry-tag |logged-in? $ TwigVal :bool true
+                    twig-entry-tag |reel-length $ TwigVal :number 2
+                    twig-entry-tag |tags $ TwigVal :list $ [] (TwigVal :string |a) (TwigVal :string |b)
+                    twig-entry-tag |emotions $ TwigVal :map $ []
+                      twig-entry-str |e1 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string "|Very Calm"
+                        twig-entry-tag |score $ TwigVal :number 2
+                      twig-entry-str |e3 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string |Joy
+                        twig-entry-tag |score $ TwigVal :number 3
+                    twig-entry-tag |count $ TwigVal :number 5
+                  init-frame $ format-patch-frame $ [] (TwigChange :replace old-tree)
+                  init-parsed $ parse-cirru-edn init-frame
+                  init-ops $ recollect.schema/decode-changes $ &enum:nth init-parsed 1
+                  applied-init $ recollect.patch/patch-twig nil init-ops
+                  delta-changes $ diff-twig-val old-tree new-tree
+                  delta-frame $ format-patch-frame delta-changes
+                  delta-parsed $ parse-cirru-edn delta-frame
+                  delta-ops $ recollect.schema/decode-changes $ &enum:nth delta-parsed 1
+                  applied-delta $ recollect.patch/patch-twig applied-init delta-ops
+                assert= :patch $ &enum:nth delta-parsed 0
+                assert= (get applied-delta :reel-length) (Some 2)
+                assert= (get applied-delta :count) (Some 5)
+                assert= (get applied-delta :tags)
+                  Some $ [] |a |b
+                assert=
+                  get-in applied-delta $ [] :emotions |e1 :text
+                  Result :ok "|Very Calm"
+                assert=
+                  get-in applied-delta $ [] :emotions |e3 :text
+                  Result :ok |Joy
+                assert= false $ .ok? $ get-in applied-delta ([] :emotions |e2)
+              :tags $ #{} :unit
+            %{} 'TestEntry (:name |vec-drop-and-escaped-tag-roundtrips)
+              :code $ quote $ let
+                  v4 $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2) (TwigVal :number 3) (TwigVal :number 4)
+                  v1 $ TwigVal :list $ [] (TwigVal :number 1)
+                  v0 $ TwigVal :list $ []
+                  drop-to-1 $ diff-twig-val v4 v1
+                  drop-to-0 $ diff-twig-val v4 v0
+                  patched-1 $ recollect.patch/patch-twig ([] 1 2 3 4)
+                    recollect.schema/decode-changes $ &enum:nth
+                      parse-cirru-edn $ format-patch-frame drop-to-1
+                      , 1
+                  patched-0 $ recollect.patch/patch-twig ([] 1 2 3 4)
+                    recollect.schema/decode-changes $ &enum:nth
+                      parse-cirru-edn $ format-patch-frame drop-to-0
+                      , 1
+                  tag-old $ TwigVal :map $ []
+                  tag-new $ TwigVal :map $ []
+                    TwigEntry :key (TwigKey :tag "|a b") :val $ TwigVal :tag "|x(y)"
+                  tag-changes $ diff-twig-val tag-old tag-new
+                  tag-parsed $ parse-cirru-edn $ format-patch-frame tag-changes
+                  tag-ops $ recollect.schema/decode-changes $ &enum:nth tag-parsed 1
+                  tag-patched $ recollect.patch/patch-twig ({}) tag-ops
+                assert= ([] 1) patched-1
+                assert= ([]) patched-0
+                assert=
+                  Some $ turn-tag "|x(y)"
+                  get tag-patched $ turn-tag "|a b"
+              :tags $ #{} :unit
         'join-spaces $ %{} 'CodeEntry (:doc "|Join strings with single space separators")
           :code $ quote $ defn join-spaces (xs)
             foldl xs | $ fn (acc s)
