@@ -1807,6 +1807,550 @@
           :require
             recollect.util :refer $ literal? =seq compare-more
             recollect.schema :as schema
+    'recollect.edn-diff $ %{} 'FileEntry
+      :defs $ {}
+        'TwigChange $ %{} 'CodeEntry
+          :doc "|Closed incremental diff operation targeting recollect wire patches"
+          :code $ quote $ defenum TwigChange (:replace recollect.edn-diff/TwigVal) (:assoc recollect.edn-diff/TwigKey recollect.edn-diff/TwigVal)
+            :map-splice (List recollect.edn-diff/TwigKey) (List recollect.edn-diff/TwigEntry)
+            :update recollect.edn-diff/TwigKey recollect.edn-diff/TwigChange
+            :vec-append $ List recollect.edn-diff/TwigVal
+            :vec-drop Number
+          :examples $ []
+          :schema $ quote EnumDef
+        'TwigEntry $ %{} 'CodeEntry (:doc "|Key-value pair inside a closed TwigVal map")
+          :code $ quote $ defstruct TwigEntry (:key recollect.edn-diff/TwigKey) (:val recollect.edn-diff/TwigVal)
+          :examples $ []
+          :schema $ quote StructDef
+        'TwigKey $ %{} 'CodeEntry
+          :doc "|Closed map key representation for recollect.edn-diff"
+          :code $ quote $ defenum TwigKey (:tag String) (:string String) (:number Number)
+          :examples $ []
+          :schema $ quote EnumDef
+        'TwigVal $ %{} 'CodeEntry
+          :doc "|Closed structural tree value for WASM-compatible diffing and patch formatting"
+          :code $ quote $ defenum TwigVal (:nil) (:bool Bool) (:number Number) (:string String) (:tag String)
+            :list $ List recollect.edn-diff/TwigVal
+            :map $ List recollect.edn-diff/TwigEntry
+          :examples $ []
+          :schema $ quote EnumDef
+        'collect-added-entries $ %{} 'CodeEntry
+          :doc "|Collect entries present in new-entries whose key is absent in old-entries"
+          :code $ quote $ defn collect-added-entries (old-entries new-entries idx total acc)
+            if (&>= idx total) acc $ let
+                e $ &list:nth new-entries idx
+                next-acc $ if
+                  twig-map-has? old-entries $ :key e
+                  , acc $ append acc e
+              recur old-entries new-entries (&+ idx 1) total next-acc
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigEntry)
+            -> $ List TwigEntry
+        'collect-removed-keys $ %{} 'CodeEntry
+          :doc "|Collect keys present in old-entries that are absent in new-entries"
+          :code $ quote $ defn collect-removed-keys (old-entries new-entries idx total acc)
+            if (&>= idx total) acc $ let
+                e $ &list:nth old-entries idx
+                k $ :key e
+                next-acc $ if (twig-map-has? new-entries k) acc $ append acc k
+              recur old-entries new-entries (&+ idx 1) total next-acc
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigKey)
+            -> $ List TwigKey
+        'collect-updated-changes $ %{} 'CodeEntry
+          :doc "|Collect recursive :update changes for keys present in both maps with differing values"
+          :code $ quote $ defn collect-updated-changes (old-entries new-entries idx total acc)
+            if (&>= idx total) acc $ let
+                e $ &list:nth new-entries idx
+                k $ :key e
+                new-v $ :val e
+                next-acc $ match (twig-map-find old-entries k)
+                  (:none) acc
+                  (:some old-v)
+                    if (twig-val= old-v new-v) acc $ wrap-key-updates k (diff-twig-val old-v new-v) 0 acc
+              recur old-entries new-entries (&+ idx 1) total next-acc
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigChange)
+            -> $ List TwigChange
+        'diff-list-elements $ %{} 'CodeEntry
+          :doc "|Emit index-addressed :update changes for equal-length TwigVal lists"
+          :code $ quote $ defn diff-list-elements (old-items new-items idx total acc)
+            if (&>= idx total) acc $ let
+                ov $ &list:nth old-items idx
+                nv $ &list:nth new-items idx
+                next-acc $ if (twig-val= ov nv) acc $ wrap-key-updates (TwigKey :number idx) (diff-twig-val ov nv) 0 acc
+              recur old-items new-items (&+ idx 1) total next-acc
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (List TwigChange)
+            -> $ List TwigChange
+        'diff-twig-list $ %{} 'CodeEntry
+          :doc "|Diff two TwigVal :list sequences using :vec-append, :vec-drop, indexed :update, or :replace"
+          :code $ quote $ defn diff-twig-list (old-items new-items)
+            let
+                old-len $ &list:count old-items
+                new-len $ &list:count new-items
+              cond
+                  and (&< old-len new-len) (list-prefix-eq? old-items new-items 0 old-len)
+                  [] $ TwigChange :vec-append $ &list:slice new-items old-len new-len
+                (and (&> old-len new-len) (list-prefix-eq? new-items old-items 0 new-len))
+                  [] $ TwigChange :vec-drop new-len
+                (&= old-len new-len)
+                  diff-list-elements old-items new-items 0 old-len $ []
+                true $ [] $ TwigChange :replace (TwigVal :list new-items)
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) (List TwigVal)
+            -> $ List TwigChange
+        'diff-twig-map $ %{} 'CodeEntry
+          :doc "|Diff two TwigVal :map entry lists into :assoc, :map-splice, and recursive :update operations"
+          :code $ quote $ defn diff-twig-map (old-entries new-entries)
+            let
+                removed $ collect-removed-keys old-entries new-entries 0 (&list:count old-entries) ([])
+                added $ collect-added-entries old-entries new-entries 0 (&list:count new-entries) ([])
+                updates $ collect-updated-changes old-entries new-entries 0 (&list:count new-entries) ([])
+                rem-n $ &list:count removed
+                add-n $ &list:count added
+                base-ops $ if
+                  or (&> rem-n 0) (&> add-n 1)
+                  [] $ TwigChange :map-splice removed added
+                  if (&= add-n 1)
+                    let
+                        e0 $ &list:nth added 0
+                      [] $ TwigChange :assoc (:key e0) (:val e0)
+                    []
+              concat base-ops updates
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry)
+            -> $ List TwigChange
+        'diff-twig-val $ %{} 'CodeEntry
+          :doc "|Pure closed-type structural diff between two TwigVal trees returning List TwigChange"
+          :code $ quote $ defn diff-twig-val (old-val new-val)
+            if (twig-val= old-val new-val) ([])
+              match old-val
+                (:map old-entries)
+                  match new-val
+                    (:map new-entries) (diff-twig-map old-entries new-entries)
+                    _ $ [] $ TwigChange :replace new-val
+                (:list old-items)
+                  match new-val
+                    (:list new-items) (diff-twig-list old-items new-items)
+                    _ $ [] $ TwigChange :replace new-val
+                _ $ [] $ TwigChange :replace new-val
+          :examples $ []
+          :schema $ quote $ Fn TwigVal TwigVal
+            -> $ List TwigChange
+          :tests $ [] $ %{} 'TestEntry (:name |closed-map-list-and-scalar-diffs)
+            :code $ quote $ let
+                a $ TwigVal :map $ []
+                  twig-entry-tag |count $ TwigVal :number 1
+                  twig-entry-tag |items $ TwigVal :list $ [] (TwigVal :string |one)
+                  twig-entry-tag |drop-me $ TwigVal :bool true
+                b $ TwigVal :map $ []
+                  twig-entry-tag |count $ TwigVal :number 2
+                  twig-entry-tag |items $ TwigVal :list $ [] (TwigVal :string |one) (TwigVal :string |two)
+                  twig-entry-tag |added $ TwigVal :tag |ready
+                same $ diff-twig-val a a
+                changes $ diff-twig-val a b
+              assert= 0 $ &list:count same
+              assert= 3 $ &list:count changes
+            :tags $ #{} :unit
+        'fmt-change-list $ %{} 'CodeEntry
+          :doc "|Format List TwigChange into Cirru EDN expression strings"
+          :code $ quote $ defn fmt-change-list (xs idx total acc)
+            if (&>= idx total) acc $ recur xs (&+ idx 1) total $ append acc
+              fmt-twig-change $ &list:nth xs idx
+          :examples $ []
+          :schema $ quote $ Fn (List TwigChange) Number Number (List String)
+            -> $ List String
+        'fmt-edn-num $ %{} 'CodeEntry (:doc "|Format Number into Cirru EDN scalar token")
+          :code $ quote $ defn fmt-edn-num (n)
+            strip-edn-wrapper $ format-cirru-edn n true
+          :examples $ []
+          :schema $ quote $ Fn Number (-> String)
+        'fmt-edn-str $ %{} 'CodeEntry (:doc "|Format String into Cirru EDN string token")
+          :code $ quote $ defn fmt-edn-str (s)
+            strip-edn-wrapper $ format-cirru-edn s true
+          :examples $ []
+          :schema $ quote $ Fn String (-> String)
+        'fmt-edn-tag $ %{} 'CodeEntry
+          :doc "|Format Tag payload string into a valid single-token Cirru EDN keyword"
+          :code $ quote $ defn fmt-edn-tag (t)
+            let
+                s $ fmt-edn-str t
+                n $ &str:count s
+              if
+                and (&>= n 2)
+                  and
+                    &= 34 $ get-char-code $ &str:slice s 0 1
+                    &= 124 $ get-char-code $ &str:slice s 1 2
+                &str:concat (&str:slice s 0 1)
+                  &str:concat |: $ &str:slice s 2 n
+                if
+                  and (&>= n 1)
+                    &= 124 $ get-char-code $ &str:slice s 0 1
+                  &str:concat |: $ &str:slice s 1 n
+                  &str:concat |: t
+          :examples $ []
+          :schema $ quote $ Fn String (-> String)
+        'fmt-entry-list $ %{} 'CodeEntry
+          :doc "|Format List TwigEntry into (key val) pair expressions"
+          :code $ quote $ defn fmt-entry-list (xs idx total acc)
+            if (&>= idx total) acc $ let
+                e $ &list:nth xs idx
+                pair-str $ &str:concat "|(" $ &str:concat
+                  fmt-twig-key $ :key e
+                  &str:concat "| " $ &str:concat
+                    fmt-twig-val $ :val e
+                    , "|)"
+              recur xs (&+ idx 1) total $ append acc pair-str
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) Number Number (List String)
+            -> $ List String
+        'fmt-key-list $ %{} 'CodeEntry (:doc "|Format List TwigKey into Cirru EDN tokens")
+          :code $ quote $ defn fmt-key-list (xs idx total acc)
+            if (&>= idx total) acc $ recur xs (&+ idx 1) total $ append acc
+              fmt-twig-key $ &list:nth xs idx
+          :examples $ []
+          :schema $ quote $ Fn (List TwigKey) Number Number (List String)
+            -> $ List String
+        'fmt-twig-change $ %{} 'CodeEntry
+          :doc "|Format a single TwigChange into wire Cirru EDN syntax"
+          :code $ quote $ defn fmt-twig-change (ch)
+            match ch
+              (:replace v)
+                &str:concat "|(:: :replace " $ &str:concat (fmt-twig-val v) "|)"
+              (:assoc k v)
+                &str:concat "|(:: :assoc " $ &str:concat (fmt-twig-key k)
+                  &str:concat "| " $ &str:concat (fmt-twig-val v) "|)"
+              (:map-splice removed added)
+                let
+                    rem-str $ if
+                      &= 0 $ &list:count removed
+                      , "|(#{})" $ &str:concat "|(#{} "
+                        &str:concat
+                          join-spaces $ fmt-key-list removed 0 (&list:count removed) ([])
+                          , "|)"
+                    add-str $ if
+                      &= 0 $ &list:count added
+                      , "|({})" $ &str:concat "|({} "
+                        &str:concat
+                          join-spaces $ fmt-entry-list added 0 (&list:count added) ([])
+                          , "|)"
+                  &str:concat "|(:: :map-splice " $ &str:concat rem-str $ &str:concat "| " (&str:concat add-str "|)")
+              (:update k sub-ch)
+                &str:concat "|(:: :update " $ &str:concat (fmt-twig-key k)
+                  &str:concat "| " $ &str:concat (fmt-twig-change sub-ch) "|)"
+              (:vec-append items)
+                let
+                    items-str $ if
+                      &= 0 $ &list:count items
+                      , "|([])" $ &str:concat "|([] "
+                        &str:concat
+                          join-spaces $ fmt-val-list items 0 (&list:count items) ([])
+                          , "|)"
+                  &str:concat "|(:: :vec-append " $ &str:concat items-str "|)"
+              (:vec-drop n)
+                &str:concat "|(:: :vec-drop " $ &str:concat (fmt-edn-num n) "|)"
+          :examples $ []
+          :schema $ quote $ Fn TwigChange (-> String)
+        'fmt-twig-key $ %{} 'CodeEntry (:doc "|Format TwigKey into Cirru EDN token")
+          :code $ quote $ defn fmt-twig-key (k)
+            match k
+              (:tag t) (fmt-edn-tag t)
+              (:string s) (fmt-edn-str s)
+              (:number n) (fmt-edn-num n)
+          :examples $ []
+          :schema $ quote $ Fn TwigKey (-> String)
+        'fmt-twig-val $ %{} 'CodeEntry
+          :doc "|Format TwigVal recursively into plain Cirru EDN compatible with recollect"
+          :code $ quote $ defn fmt-twig-val (v)
+            match v
+              (:nil) |nil
+              (:bool b) (if b |true |false)
+              (:number n) (fmt-edn-num n)
+              (:string s) (fmt-edn-str s)
+              (:tag t) (fmt-edn-tag t)
+              (:list items)
+                if
+                  &= 0 $ &list:count items
+                  , "|([])" $ &str:concat "|([] " $ &str:concat
+                    join-spaces $ fmt-val-list items 0 (&list:count items) ([])
+                    , "|)"
+              (:map entries)
+                if
+                  &= 0 $ &list:count entries
+                  , "|({})" $ &str:concat "|({} " $ &str:concat
+                    join-spaces $ fmt-entry-list entries 0 (&list:count entries) ([])
+                    , "|)"
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (-> String)
+        'fmt-val-list $ %{} 'CodeEntry (:doc "|Format List TwigVal into Cirru EDN expressions")
+          :code $ quote $ defn fmt-val-list (xs idx total acc)
+            if (&>= idx total) acc $ recur xs (&+ idx 1) total $ append acc
+              fmt-twig-val $ &list:nth xs idx
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number Number (List String)
+            -> $ List String
+        'format-patch-frame $ %{} 'CodeEntry
+          :doc "|Format List TwigChange into :: :patch $ [] ... Cirru EDN wire frame"
+          :code $ quote $ defn format-patch-frame (changes)
+            if
+              &= 0 $ &list:count changes
+              , "|:: :patch $ []" $ &str:concat "|:: :patch $ [] " $ join-spaces
+                fmt-change-list changes 0 (&list:count changes) ([])
+          :examples $ []
+          :schema $ quote $ Fn (List TwigChange) (-> String)
+          :tests $ []
+            %{} 'TestEntry (:name |roundtrips-with-recollect-decode-and-patch-twig)
+              :code $ quote $ let
+                  old-tree $ TwigVal :map $ []
+                    twig-entry-tag |logged-in? $ TwigVal :bool true
+                    twig-entry-tag |reel-length $ TwigVal :number 1
+                    twig-entry-tag |tags $ TwigVal :list $ [] (TwigVal :string |a)
+                    twig-entry-tag |emotions $ TwigVal :map $ []
+                      twig-entry-str |e1 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string |Calm
+                        twig-entry-tag |score $ TwigVal :number 1
+                      twig-entry-str |e2 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string |Old
+                        twig-entry-tag |score $ TwigVal :number 0
+                  new-tree $ TwigVal :map $ []
+                    twig-entry-tag |logged-in? $ TwigVal :bool true
+                    twig-entry-tag |reel-length $ TwigVal :number 2
+                    twig-entry-tag |tags $ TwigVal :list $ [] (TwigVal :string |a) (TwigVal :string |b)
+                    twig-entry-tag |emotions $ TwigVal :map $ []
+                      twig-entry-str |e1 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string "|Very Calm"
+                        twig-entry-tag |score $ TwigVal :number 2
+                      twig-entry-str |e3 $ TwigVal :map $ []
+                        twig-entry-tag |text $ TwigVal :string |Joy
+                        twig-entry-tag |score $ TwigVal :number 3
+                    twig-entry-tag |count $ TwigVal :number 5
+                  init-frame $ format-patch-frame $ [] (TwigChange :replace old-tree)
+                  init-parsed $ parse-cirru-edn init-frame
+                  init-ops $ recollect.schema/decode-changes $ &enum:nth init-parsed 1
+                  applied-init $ recollect.patch/patch-twig nil init-ops
+                  delta-changes $ diff-twig-val old-tree new-tree
+                  delta-frame $ format-patch-frame delta-changes
+                  delta-parsed $ parse-cirru-edn delta-frame
+                  delta-ops $ recollect.schema/decode-changes $ &enum:nth delta-parsed 1
+                  applied-delta $ recollect.patch/patch-twig applied-init delta-ops
+                assert= :patch $ &enum:nth delta-parsed 0
+                assert= (get applied-delta :reel-length) (Some 2)
+                assert= (get applied-delta :count) (Some 5)
+                assert= (get applied-delta :tags)
+                  Some $ [] |a |b
+                assert=
+                  get-in applied-delta $ [] :emotions |e1 :text
+                  Result :ok "|Very Calm"
+                assert=
+                  get-in applied-delta $ [] :emotions |e3 :text
+                  Result :ok |Joy
+                assert= false $ .ok? $ get-in applied-delta ([] :emotions |e2)
+              :tags $ #{} :unit
+            %{} 'TestEntry (:name |vec-drop-and-escaped-tag-roundtrips)
+              :code $ quote $ let
+                  v4 $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2) (TwigVal :number 3) (TwigVal :number 4)
+                  v1 $ TwigVal :list $ [] (TwigVal :number 1)
+                  v0 $ TwigVal :list $ []
+                  drop-to-1 $ diff-twig-val v4 v1
+                  drop-to-0 $ diff-twig-val v4 v0
+                  patched-1 $ recollect.patch/patch-twig ([] 1 2 3 4)
+                    recollect.schema/decode-changes $ &enum:nth
+                      parse-cirru-edn $ format-patch-frame drop-to-1
+                      , 1
+                  patched-0 $ recollect.patch/patch-twig ([] 1 2 3 4)
+                    recollect.schema/decode-changes $ &enum:nth
+                      parse-cirru-edn $ format-patch-frame drop-to-0
+                      , 1
+                  tag-old $ TwigVal :map $ []
+                  tag-new $ TwigVal :map $ []
+                    TwigEntry :key (TwigKey :tag "|a b") :val $ TwigVal :tag "|x(y)"
+                  tag-changes $ diff-twig-val tag-old tag-new
+                  tag-parsed $ parse-cirru-edn $ format-patch-frame tag-changes
+                  tag-ops $ recollect.schema/decode-changes $ &enum:nth tag-parsed 1
+                  tag-patched $ recollect.patch/patch-twig ({}) tag-ops
+                assert= ([] 1) patched-1
+                assert= ([]) patched-0
+                assert=
+                  Some $ turn-tag "|x(y)"
+                  get tag-patched $ turn-tag "|a b"
+              :tags $ #{} :unit
+        'join-spaces $ %{} 'CodeEntry (:doc "|Join strings with single space separators")
+          :code $ quote $ defn join-spaces (xs)
+            foldl xs | $ fn (acc s)
+              if (&= acc |) s $ &str:concat acc $ &str:concat "| " s
+          :examples $ []
+          :schema $ quote $ Fn (List String) (-> String)
+        'list-prefix-eq? $ %{} 'CodeEntry
+          :doc "|Check whether xs[0..len) matches ys[0..len) by twig-val="
+          :code $ quote $ defn list-prefix-eq? (xs ys idx len)
+            if (&>= idx len) true $ if
+              twig-val= (&list:nth xs idx) (&list:nth ys idx)
+              recur xs ys (&+ idx 1) len
+              , false
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
+        'strip-edn-wrapper $ %{} 'CodeEntry
+          :doc "|Strip optional leading/trailing newlines and top-level `do ` emitted by format-cirru-edn"
+          :code $ quote $ defn strip-edn-wrapper (raw)
+            let
+                n0 $ &str:count raw
+                s1 $ if
+                  and (&> n0 0)
+                    &= 10 $ get-char-code $ &str:slice raw 0 1
+                  &str:slice raw 1 n0
+                  , raw
+                n1 $ &str:count s1
+                s2 $ if
+                  and (&> n1 0)
+                    &= 10 $ get-char-code $ &str:slice s1 (&- n1 1) n1
+                  &str:slice s1 0 $ &- n1 1
+                  , s1
+                n2 $ &str:count s2
+              if
+                and (&>= n2 3)
+                  &= (&str:slice s2 0 3) "|do "
+                &str:slice s2 3 n2
+                , s2
+          :examples $ []
+          :schema $ quote $ Fn String (-> String)
+        'twig-entries-subset? $ %{} 'CodeEntry
+          :doc "|Check every entry in xs exists with an equal value in ys"
+          :code $ quote $ defn twig-entries-subset? (xs ys idx total)
+            if (&>= idx total) true $ let
+                e $ &list:nth xs idx
+              match
+                twig-map-find ys $ :key e
+                (:none) false
+                (:some yv)
+                  if
+                    twig-val= (:val e) yv
+                    recur xs ys (&+ idx 1) total
+                    , false
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (-> Bool)
+        'twig-entries= $ %{} 'CodeEntry
+          :doc "|Order-independent equality between two TwigEntry maps"
+          :code $ quote $ defn twig-entries= (xs ys)
+            if
+              not $ &= (&list:count xs) (&list:count ys)
+              , false $ twig-entries-subset? xs ys 0 $ &list:count xs
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) (-> Bool)
+        'twig-entry-num $ %{} 'CodeEntry (:doc "|Construct a TwigEntry with a :number TwigKey")
+          :code $ quote $ defn twig-entry-num (k v)
+            TwigEntry :key (TwigKey :number k) :val v
+          :examples $ []
+          :schema $ quote $ Fn Number TwigVal (-> TwigEntry)
+        'twig-entry-str $ %{} 'CodeEntry (:doc "|Construct a TwigEntry with a :string TwigKey")
+          :code $ quote $ defn twig-entry-str (k v)
+            TwigEntry :key (TwigKey :string k) :val v
+          :examples $ []
+          :schema $ quote $ Fn String TwigVal (-> TwigEntry)
+        'twig-entry-tag $ %{} 'CodeEntry (:doc "|Construct a TwigEntry with a :tag TwigKey")
+          :code $ quote $ defn twig-entry-tag (k v)
+            TwigEntry :key (TwigKey :tag k) :val v
+          :examples $ []
+          :schema $ quote $ Fn String TwigVal (-> TwigEntry)
+        'twig-key= $ %{} 'CodeEntry (:doc "|Structural equality on TwigKey")
+          :code $ quote $ defn twig-key= (a b)
+            match a
+              (:tag ka)
+                match b
+                  (:tag kb) (&= ka kb)
+                  _ false
+              (:string ka)
+                match b
+                  (:string kb) (&= ka kb)
+                  _ false
+              (:number ka)
+                match b
+                  (:number kb) (&= ka kb)
+                  _ false
+          :examples $ []
+          :schema $ quote $ Fn TwigKey TwigKey (-> Bool)
+        'twig-list= $ %{} 'CodeEntry (:doc "|Element-wise equality on two TwigVal lists")
+          :code $ quote $ defn twig-list= (xs ys idx total)
+            if (&>= idx total) true $ if
+              twig-val= (&list:nth xs idx) (&list:nth ys idx)
+              recur xs ys (&+ idx 1) total
+              , false
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
+        'twig-map-find $ %{} 'CodeEntry (:doc "|Find TwigVal by TwigKey inside a TwigEntry list")
+          :code $ quote $ defn twig-map-find (entries k)
+            twig-map-find-loop entries k 0 $ &list:count entries
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey
+            -> $ Option TwigVal
+        'twig-map-find-loop $ %{} 'CodeEntry (:doc "|Indexed lookup loop over TwigEntry list")
+          :code $ quote $ defn twig-map-find-loop (entries k idx total)
+            if (&>= idx total) None $ let
+                e $ &list:nth entries idx
+              if
+                twig-key= (:key e) k
+                Some $ :val e
+                recur entries k (&+ idx 1) total
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey Number Number
+            -> $ Option TwigVal
+        'twig-map-has? $ %{} 'CodeEntry (:doc "|Check if TwigKey is present in TwigEntry list")
+          :code $ quote $ defn twig-map-has? (entries k)
+            match (twig-map-find entries k)
+              (:some _) true
+              (:none) false
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey (-> Bool)
+        'twig-val= $ %{} 'CodeEntry (:doc "|Structural equality on closed TwigVal trees")
+          :code $ quote $ defn twig-val= (a b)
+            match a
+              (:nil)
+                match b
+                  (:nil) true
+                  _ false
+              (:bool ba)
+                match b
+                  (:bool bb) (&= ba bb)
+                  _ false
+              (:number na)
+                match b
+                  (:number nb) (&= na nb)
+                  _ false
+              (:string sa)
+                match b
+                  (:string sb) (&= sa sb)
+                  _ false
+              (:tag ta)
+                match b
+                  (:tag tb) (&= ta tb)
+                  _ false
+              (:list xs)
+                match b
+                  (:list ys)
+                    if
+                      &= (&list:count xs) (&list:count ys)
+                      twig-list= xs ys 0 $ &list:count xs
+                      , false
+                  _ false
+              (:map xs)
+                match b
+                  (:map ys) (twig-entries= xs ys)
+                  _ false
+          :examples $ []
+          :schema $ quote $ Fn TwigVal TwigVal (-> Bool)
+        'wrap-key-updates $ %{} 'CodeEntry
+          :doc "|Append TwigChange items wrapped with :update k into acc"
+          :code $ quote $ defn wrap-key-updates (k cs idx acc)
+            if
+              &>= idx $ &list:count cs
+              , acc $ recur k cs (&+ idx 1)
+                append acc $ TwigChange :update k $ &list:nth cs idx
+          :examples $ []
+          :schema $ quote $ Fn TwigKey (List TwigChange) Number (List TwigChange)
+            -> $ List TwigChange
+      :ns $ %{} 'NsEntry
+        :doc "|Closed-type structural diff and Cirru EDN patch formatter for Native, JS, and WASM"
+        :code $ quote $ ns recollect.edn-diff
     'recollect.memo $ %{} 'FileEntry
       :defs $ {}
         '*twig-call-cache $ %{} 'CodeEntry (:doc |)
