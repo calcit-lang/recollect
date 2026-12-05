@@ -1872,6 +1872,32 @@
           :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigChange)
             -> $ List TwigChange
+        'diff-client-twig $ %{} 'CodeEntry
+          :doc "|Diff previous TwigVal option against next TwigVal and emit :patch ws-edn frame when changed"
+          :code $ quote $ defn diff-client-twig (prev? next-view)
+            let
+                changes $ match prev?
+                  (:none)
+                    [] $ TwigChange :replace next-view
+                  (:some prev-view) (diff-twig-val prev-view next-view)
+              if
+                &= 0 $ &list:count changes
+                , None $ Some $ format-patch-frame changes
+          :examples $ []
+          :schema $ quote $ Fn (Option TwigVal) TwigVal
+            -> $ Option String
+          :tests $ [] $ %{} 'TestEntry (:name |cases)
+            :code $ quote $ let
+                a $ TwigVal :number 1
+                b $ TwigVal :number 2
+              assert=
+                diff-client-twig (Some a) a
+                , None
+              assert= (diff-client-twig None a)
+                Some $ format-patch-frame $ [] (TwigChange :replace a)
+              assert=
+                diff-client-twig (Some a) b
+                Some $ format-patch-frame $ [] (TwigChange :replace b)
         'diff-list-elements $ %{} 'CodeEntry
           :doc "|Emit index-addressed :update changes for equal-length TwigVal lists"
           :code $ quote $ defn diff-list-elements (old-items new-items idx total acc)
@@ -2301,6 +2327,20 @@
               (:none) false
           :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey (-> Bool)
+        'twig-opt-str $ %{} 'CodeEntry
+          :doc "|Encode Option String into closed TwigVal :nil or :string"
+          :code $ quote $ defn twig-opt-str (o)
+            match o
+              (:none) (TwigVal :nil)
+              (:some s) (TwigVal :string s)
+          :examples $ []
+          :schema $ quote $ Fn (Option String) (-> TwigVal)
+          :tests $ [] $ %{} 'TestEntry (:name |cases)
+            :code $ quote $ do
+              assert= (twig-opt-str None) (TwigVal :nil)
+              assert=
+                twig-opt-str $ Some |hi
+                TwigVal :string |hi
         'twig-val= $ %{} 'CodeEntry (:doc "|Structural equality on closed TwigVal trees")
           :code $ quote $ defn twig-val= (a b)
             match a
@@ -2442,7 +2482,7 @@
         'memo-twig-by $ %{} 'CodeEntry
           :doc "|Memoize a twig builder with arbitrary arguments. This variadic escape hatch is intentionally dynamic; prefer memo-twig-by0, memo-twig-by1, or memo-twig-by2 for static argument and return checking."
           :code $ quote $ defn memo-twig-by (key f & args)
-            if (identical? key nil) (f & args)
+            if (identical? key nil) (apply f args)
               let
                   cached $ .or-else
                     .and-then (get @*twig-frame-cache f)
@@ -2461,7 +2501,7 @@
                       :value entry
                   (:none)
                     let
-                        result $ f & args
+                        result $ apply f args
                         entry $ MemoEntry :args args :value result
                       if @*twig-frame-active? (swap! *twig-frame-cache assoc-cache-entry f key entry) (swap! *twig-call-cache assoc-cache-entry f key entry)
                       , result
