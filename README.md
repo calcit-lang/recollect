@@ -6,6 +6,10 @@ Demo http://repo.calcit-lang.org/recollect/ .
 
 Diff/patch library designed for Cumulo project.
 
+### 0.3.23 候选：使用者需要注意
+
+配对 Calcit / `@calcit/procs` 0.60.1、正式 Respo 0.20.7、UI 0.16.12、Value 0.7.19 与 JS-FFI 0.2.34。升级后重新安装依赖并生成 JS；状态游标、补丁和公开接口保持。已发布的 0.3.22 使用 Calcit 0.60.0。
+
 ### 0.3.20 候选：使用者需要注意
 
 配对 Calcit / `@calcit/procs` 0.58.2、正式 Respo 0.20.7、UI 0.16.12、Value 0.7.19 与 JS-FFI 0.2.34。升级后重新安装依赖并生成 JS；状态游标、补丁和公开接口保持。异构状态和缓存仍有开放类型及类型擦除边界。原 WASM eligibility 检查继续允许失败；此前版本的已知诊断见 [Calcit #3130](https://github.com/calcit-lang/calcit/issues/3130)。
