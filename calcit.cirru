@@ -256,7 +256,7 @@
           :examples $ []
           :schema $ quote $ Fn recollect.app.updater/Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () (load-console-formatter!)
+          :code $ quote $ defn main! () (calcit.js/load-console-formatter!)
             println "|Running mode:" $ if config/dev? |dev |release
             if
               .some? $ browser/query-selector |meta.respo-ssr
