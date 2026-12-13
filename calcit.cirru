@@ -527,7 +527,9 @@
           :code $ quote $ defn updater (store op)
             match op
               (:states cursor s)
-                decode-map-as (update-states store cursor s) (Map Tag Dynamic)
+                .assoc store :states $ respo.cursor/update-state-tree
+                  .unwrap-or (get store :states) ({})
+                  , cursor s
               (:lit-0 d) (.assoc store :lit-0 d)
               (:lit-1 d)
                 .assoc store :in-map $ .assoc
@@ -776,6 +778,25 @@
             -> Unit
             :generics R
             :features :io :js-ffi
+        'json-value->raw $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn json-value->raw (value)
+            match value
+              (:null) nil
+              (:bool b) b
+              (:number n) n
+              (:string s) s
+              (:array xs) (map xs json-value->raw)
+              (:object m)
+                .fold (map-entries m)
+                  assert-type ({}) (Map Tag Dynamic)
+                  fn (acc entry)
+                    hint-fn $ Fn (Map Tag Dynamic) (MapEntry String JsonValue)
+                      -> $ Map Tag Dynamic
+                    .assoc acc
+                      to-tag $ :key entry
+                      json-value->raw $ :value entry
+          :examples $ []
+          :schema $ quote $ Fn JsonValue (-> Dynamic) (:open :decode)
         'print-sep $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn print-sep () (println "|─────────────────────────────────────────")
           :examples $ []
@@ -785,16 +806,16 @@
             let
                 fixture-dir |/Users/chenyong/repo/cumulo/recollect.mbt/bench/fixtures
                 _ $ println $ str "|Loading fixtures from " fixture-dir |...
-                base $ .unwrap $ json:parse
-                  read-file $ str fixture-dir |/state_base.json
-                single-msg $ .unwrap $ json:parse
-                  read-file $ str fixture-dir |/state_single_msg.json
-                bulk-status $ .unwrap $ json:parse
-                  read-file $ str fixture-dir |/state_bulk_status.json
-                new-thread $ .unwrap $ json:parse
-                  read-file $ str fixture-dir |/state_new_thread.json
-                reorder $ .unwrap $ json:parse
-                  read-file $ str fixture-dir |/state_reorder.json
+                base $ json-value->raw $ .unwrap
+                  json:parse $ read-file $ str fixture-dir |/state_base.json
+                single-msg $ json-value->raw $ .unwrap
+                  json:parse $ read-file $ str fixture-dir |/state_single_msg.json
+                bulk-status $ json-value->raw $ .unwrap
+                  json:parse $ read-file $ str fixture-dir |/state_bulk_status.json
+                new-thread $ json-value->raw $ .unwrap
+                  json:parse $ read-file $ str fixture-dir |/state_new_thread.json
+                reorder $ json-value->raw $ .unwrap
+                  json:parse $ read-file $ str fixture-dir |/state_reorder.json
                 _ $ println "|All fixtures loaded"
                 _ $ print-sep
                 opts $ {} $ :key :id
@@ -2673,6 +2694,7 @@
             -> R
             :generics K R
             :features :erased-cache :state
+            :open :cache
         'memo-twig-by1 $ %{} 'CodeEntry
           :doc "|Typed unary twig memoization keyed by function, stable application key, and argument value."
           :code $ quote $ defn memo-twig-by1 (key f a)
@@ -2680,7 +2702,7 @@
           :examples $ []
           :schema $ quote $ Fn K
             Fn A $ -> R
-            , A (-> R) (:generics K A R) (:features :erased-cache :state)
+            , A (-> R) (:generics K A R) (:features :erased-cache :state) (:open :cache)
           :tests $ [] $ %{} 'TestEntry (:name |caches-values-and-prunes-frames)
             :code $ quote $ let
                 calls $ ref 0
@@ -2767,9 +2789,12 @@
           :doc "|Return the number of retained keyed twig memo entries."
           :code $ quote $ defn twig-memo-size ()
             .fold (map-entries @*twig-call-cache) 0 $ fn (total entry)
+              hint-fn $ Fn Number
+                MapEntry AnyFn $ Map Dynamic $ MemoEntry Dynamic Dynamic
+                -> Number
               + total $ .len $ :value entry
           :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :state)
+          :schema $ quote $ Fn (-> Number) (:features :state) (:open :cache)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.memo
     'recollect.patch $ %{} 'FileEntry
@@ -2790,7 +2815,13 @@
           :examples $ []
           :schema $ quote Trait
         'PatchBatchOpsImpl $ %{} 'CodeEntry (:doc "|PatchBatch method implementation.")
-          :code $ quote $ defimpl PatchBatch PatchBatchOps (.apply-to patch-batch:apply-to)
+          :code $ quote $ defimpl PatchBatch PatchBatchOps
+            .apply-to $ fn (self base)
+              hint-fn $ Fn (PatchBatch K V) Dynamic
+                -> $ PatchResult Dynamic
+                :generics K V
+                :open :reflect
+              patch-batch:apply-to self base
           :examples $ []
           :schema $ quote Impl
         'PatchError $ %{} 'CodeEntry
