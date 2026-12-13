@@ -40,7 +40,7 @@
                       space-x 8
                       pre $ {} (:class-name css-code-block)
                         :inner-text $ trim $ format-cirru-edn client-store
-                    comp-value (>> states :value) client-store 0
+                    comp-value (>> states :value) client-store 0 make-states-op
                 div ({})
                   let
                       changes $ diff-twig deep-a deep-b $ {}
@@ -115,6 +115,7 @@
             recollect.app.comp.panel :refer $ comp-panel
             respo-value.comp.value :refer $ comp-value
             recollect.diff :refer $ diff-twig
+            recollect.app.updater :refer $ make-states-op
     'recollect.app.comp.panel $ %{} 'FileEntry
       :defs $ {}
         'ButtonAction $ %{} 'CodeEntry (:doc |)
@@ -510,7 +511,7 @@
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the demo app, bound to the :dispatch-op type slot."
           :code $ quote $ defenum Op
-            :states (List DemoCursorKey) Any
+            :states (List respo.schema/StateValue) respo.schema/StateValue
             :lit-0 Number
             :lit-1 Number
             :map-0 Number
@@ -523,6 +524,10 @@
             :types Number
           :examples $ []
           :schema $ quote EnumDef
+        'make-states-op $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn make-states-op (cursor next-state) (Op :states cursor next-state)
+          :examples $ []
+          :schema $ quote $ Fn (List respo.schema/StateValue) (Map Tag respo.schema/StateValue) (-> Op)
         'updater $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op)
             match op
@@ -748,9 +753,8 @@
                   key $ [] 1 2
                   next $ updater
                     {} $ :states $ {}
-                    recollect.app.updater/Op :states ([] :value false key) (any:box :expanded)
-                assert=
-                  Result :ok $ any:box :expanded
+                    recollect.app.updater/Op :states ([] :value false key) :expanded
+                assert= (Result :ok :expanded)
                   get-in next $ [] :states :value false key :data
               :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
@@ -3309,9 +3313,9 @@
                   match (resolve-struct-field-key k)
                     (:some field)
                       if (contains-field? base field)
-                        try
-                          PatchResult :ok $ struct-with base $ k data
-                          fn (_error) (patch-type-mismatch next-path :field-value data)
+                        match (try-struct-assoc base k data)
+                          (:ok updated) (PatchResult :ok updated)
+                          (:err _error) (patch-type-mismatch next-path :field-value data)
                         PatchResult :err $ PatchError :missing-node next-path
                     (:none) (patch-type-mismatch path :field-key k)
                 true $ patch-unsupported-container path base
