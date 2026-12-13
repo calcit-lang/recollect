@@ -1635,7 +1635,7 @@
                   (struct? b)
                     if (struct? a) (diff-record a b options)
                       [] $ schema/change-op :replace b
-                  true $ []
+                  true $ [] $ schema/change-op :replace b
           :examples $ []
           :schema $ quote $ Fn A B (Map Tag Tag)
             -> $ List $ schema/ChangeOp Dynamic Dynamic
@@ -1667,7 +1667,7 @@
                     (struct? b)
                       if (struct? a) (diff-record-budgeted state a b options)
                         emit-change state $ schema/change-op :replace b
-                    true $ []
+                    true $ emit-change state $ schema/change-op :replace b
               []
           :examples $ []
           :schema $ quote $ Fn (Ref DiffWorkState) A B (Map Tag Tag)
