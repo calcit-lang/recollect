@@ -55,6 +55,7 @@
             -> respo.schema/Component
             :generics T
             :features :state
+            :open :reflect
           :tests $ [] $ %{} 'TestEntry (:name |option-display-keeps-original-nil-and-map-text)
             :code $ quote $ let
                 verify $ fn (input expected)
@@ -226,13 +227,14 @@
         '*client-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *client-store schema/store
           :examples $ []
-          :schema $ quote $ Ref (Map Tag Dynamic)
+          :schema $ quote $ Ref (Map Tag Dynamic) (:open :cache)
         '*data-twig $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *data-twig
             assert-type None $ Option $ Map Tag Dynamic
           :examples $ []
           :schema $ quote $ Ref
             Option $ Map Tag Dynamic
+            :open :cache
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store
             &merge schema/store $ {} (:lit-0 1)
@@ -246,7 +248,7 @@
               :user $ {} $ :name |Chen
               :types $ {} (:name 1) (|name 2)
           :examples $ []
-          :schema $ quote $ Ref (Map Tag Dynamic)
+          :schema $ quote $ Ref (Map Tag Dynamic) (:open :cache)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when (and config/dev?)
@@ -272,21 +274,25 @@
           :code $ quote $ defn next-client-store (changes)
             decode-map-as (patch-twig @*client-store changes) (Map Tag Dynamic)
           :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op)
+          :schema $ quote $ Fn
+            List $ schema/ChangeOp Dynamic Dynamic
             -> $ Map Tag Dynamic
             :features :state
+            :open :reflect
         'next-data-twig $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn next-data-twig () (twig-container @*store)
           :examples $ []
           :schema $ quote $ Fn
             -> $ Map Tag Dynamic
             :features :state
+            :open :reflect
         'next-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn next-store (op) (updater @*store op)
           :examples $ []
           :schema $ quote $ Fn recollect.app.updater/Op
             -> $ Map Tag Dynamic
             :features :io :js-ffi :state
+            :open :reflect
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
@@ -417,6 +423,7 @@
           :schema $ quote $ Fn (Option User) (Option Date)
             -> $ Map Tag Dynamic
             :generics User Date
+            :open :reflect
           :tests $ [] $ %{} 'TestEntry (:name |writes-only-present-fields)
             :code $ quote $ let
                 absent $ twig-card None None
@@ -445,6 +452,7 @@
           :schema $ quote $ Fn (Map Tag Dynamic)
             -> $ Map Tag Dynamic
             :features :state
+            :open :reflect
           :tests $ []
             %{} 'TestEntry (:name |missing-and-nil-keep-card-cache-identity)
               :code $ quote $ do (recollect.memo/reset-twig-memo!)
@@ -502,7 +510,7 @@
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the demo app, bound to the :dispatch-op type slot."
           :code $ quote $ defenum Op
-            :states (List DemoCursorKey) Dynamic
+            :states (List DemoCursorKey) Any
             :lit-0 Number
             :lit-1 Number
             :map-0 Number
@@ -605,6 +613,7 @@
           :schema $ quote $ Fn (Map Tag Dynamic) Op
             -> $ Map Tag Dynamic
             :features :io
+            :open :reflect
           :tests $ []
             %{} 'TestEntry (:name |required-fields-reject-missing-and-nil)
               :code $ quote $ let
@@ -737,8 +746,9 @@
                   key $ [] 1 2
                   next $ updater
                     {} $ :states $ {}
-                    recollect.app.updater/Op :states ([] :value false key) :expanded
-                assert= (Result :ok :expanded)
+                    recollect.app.updater/Op :states ([] :value false key) (any:box :expanded)
+                assert=
+                  Result :ok $ any:box :expanded
                   get-in next $ [] :states :value false key :data
               :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
@@ -775,11 +785,16 @@
             let
                 fixture-dir |/Users/chenyong/repo/cumulo/recollect.mbt/bench/fixtures
                 _ $ println $ str "|Loading fixtures from " fixture-dir |...
-                base $ json-parse $ read-file (str fixture-dir |/state_base.json)
-                single-msg $ json-parse $ read-file (str fixture-dir |/state_single_msg.json)
-                bulk-status $ json-parse $ read-file (str fixture-dir |/state_bulk_status.json)
-                new-thread $ json-parse $ read-file (str fixture-dir |/state_new_thread.json)
-                reorder $ json-parse $ read-file (str fixture-dir |/state_reorder.json)
+                base $ .unwrap $ json:parse
+                  read-file $ str fixture-dir |/state_base.json
+                single-msg $ .unwrap $ json:parse
+                  read-file $ str fixture-dir |/state_single_msg.json
+                bulk-status $ .unwrap $ json:parse
+                  read-file $ str fixture-dir |/state_bulk_status.json
+                new-thread $ .unwrap $ json:parse
+                  read-file $ str fixture-dir |/state_new_thread.json
+                reorder $ .unwrap $ json:parse
+                  read-file $ str fixture-dir |/state_reorder.json
                 _ $ println "|All fixtures loaded"
                 _ $ print-sep
                 opts $ {} $ :key :id
@@ -842,8 +857,10 @@
           :schema $ quote EnumDef
         'DiffOutcome $ %{} 'CodeEntry
           :doc "|Atomic result of a bounded diff. BudgetExceeded never carries a partial patch batch."
-          :code $ quote $ defenum DiffOutcome
-            :complete (List recollect.schema/change-op) recollect.diff/DiffStats
+          :code $ quote $ defenum DiffOutcome (:generics K V)
+            :complete
+              List $ recollect.schema/ChangeOp K V
+              , recollect.diff/DiffStats
             :budget-exceeded recollect.diff/DiffBudgetReason recollect.diff/DiffStats
           :examples $ []
           :schema $ quote EnumDef
@@ -961,8 +978,9 @@
                   diff-map-step init-acc common-triples options
           :examples $ []
           :schema $ quote $ Fn (Map Dynamic A) (Map Dynamic B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics A B
+            :open :reflect
         'diff-map-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware map diff.")
           :code $ quote $ defn diff-map-budgeted (state a b options)
             let
@@ -993,9 +1011,10 @@
                   if (diff-state-exceeded? state) init-acc $ diff-map-step-budgeted state init-acc common-triples options
           :examples $ []
           :schema $ quote $ Fn (Ref DiffWorkState) (Map Dynamic A) (Map Dynamic B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics A B
             :features :state
+            :open :reflect
         'diff-map-step $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn diff-map-step (acc triples options)
             match (destruct-list triples)
@@ -1009,11 +1028,13 @@
                     diff-map-step (.concat acc wrapped) rest-triples options
                   diff-map-step acc rest-triples options
           :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op)
+          :schema $ quote $ Fn
+            List $ schema/ChangeOp Dynamic Dynamic
             List $ Tuple K V W
             Map Tag Tag
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics K V W
+            :open :reflect
         'diff-map-step-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware iteration over common map values.")
           :code $ quote $ defn diff-map-step-budgeted (state acc triples options)
             if (diff-state-exceeded? state) acc $ match (destruct-list triples)
@@ -1028,12 +1049,14 @@
                       diff-map-step-budgeted state (.concat acc wrapped) rest-triples options
                   diff-map-step-budgeted state acc rest-triples options
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op)
+          :schema $ quote $ Fn (Ref DiffWorkState)
+            List $ schema/ChangeOp Dynamic Dynamic
             List $ Tuple K V W
             Map Tag Tag
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics K V W
             :features :state
+            :open :reflect
         'diff-record $ %{} 'CodeEntry
           :doc "|Internal function to compute a diff between two structs. Only diffs structs with the same definition."
           :code $ quote $ defn diff-record (a b options)
@@ -1049,7 +1072,7 @@
                 [] $ schema/change-op :replace b
           :examples $ []
           :schema $ quote $ Fn AnyStruct AnyStruct (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :open :reflect
           :tests $ [] $ %{} 'TestEntry (:name |preserves-field-order-and-replacement)
             :code $ quote $ let
@@ -1082,7 +1105,7 @@
                 emit-change state $ schema/change-op :replace b
           :examples $ []
           :schema $ quote $ Fn (Ref DiffWorkState) AnyStruct AnyStruct (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :features :state
             :open :reflect
         'diff-record-step $ %{} 'CodeEntry (:doc |)
@@ -1100,9 +1123,12 @@
                       wrapped $ wrap-pick k child-changes
                     diff-record-step (.concat acc wrapped) (&+ idx 1) field-tags a b options
           :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) Number (List Tag) (Map Tag A) (Map Tag B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
+          :schema $ quote $ Fn
+            List $ schema/ChangeOp Dynamic Dynamic
+            , Number (List Tag) (Map Tag A) (Map Tag B) (Map Tag Tag)
+              -> $ List $ schema/ChangeOp Dynamic Dynamic
+              :generics A B
+              :open :reflect
         'diff-record-step-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware iteration over struct fields.")
           :code $ quote $ defn diff-record-step-budgeted (state acc idx field-tags a b options)
             if
@@ -1120,10 +1146,13 @@
                         wrapped $ wrap-pick-budgeted state k child-changes
                       diff-record-step-budgeted state (.concat acc wrapped) (&+ idx 1) field-tags a b options
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op) Number (List Tag) (Map Tag A) (Map Tag B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
+          :schema $ quote $ Fn (Ref DiffWorkState)
+            List $ schema/ChangeOp Dynamic Dynamic
+            , Number (List Tag) (Map Tag A) (Map Tag B) (Map Tag Tag)
+              -> $ List $ schema/ChangeOp Dynamic Dynamic
+              :generics A B
+              :features :state
+              :open :reflect
         'diff-set $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn diff-set (a b)
             let
@@ -1131,9 +1160,9 @@
                 removed $ set-difference-dynamic a b
               [] $ schema/change-op :set-splice removed added
           :examples $ []
-          :schema $ quote $ Fn (Set A) (Set B)
-            -> $ List recollect.schema/change-op
-            :generics A B
+          :schema $ quote $ Fn (Set Dynamic) (Set Dynamic)
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
+            :open :reflect
         'diff-set-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware set diff.")
           :code $ quote $ defn diff-set-budgeted (state a b)
             let
@@ -1141,10 +1170,10 @@
                 removed $ set-difference-dynamic a b
               emit-change state $ schema/change-op :set-splice removed added
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (Set A) (Set B)
-            -> $ List recollect.schema/change-op
-            :generics A B
+          :schema $ quote $ Fn (Ref DiffWorkState) (Set Dynamic) (Set Dynamic)
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :features :state
+            :open :reflect
         'diff-state-exceeded? $ %{} 'CodeEntry
           :doc "|Return whether this invocation has exhausted either budget."
           :code $ quote $ defn diff-state-exceeded? (state)
@@ -1168,7 +1197,7 @@
                 diff-tuple-step (empty-changes) 1 max-idx (&enum:params a) (&enum:params b) options
           :examples $ []
           :schema $ quote $ Fn AnyEnum AnyEnum (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :open :reflect
           :tests $ [] $ %{} 'TestEntry (:name |preserves-nominal-enum-identity)
             :code $ quote $ let
@@ -1210,7 +1239,7 @@
                 diff-tuple-step-budgeted state (empty-changes) 1 max-idx (&enum:params a) (&enum:params b) options
           :examples $ []
           :schema $ quote $ Fn (Ref DiffWorkState) AnyEnum AnyEnum (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :features :state
             :open :reflect
         'diff-tuple-step $ %{} 'CodeEntry (:doc |)
@@ -1223,9 +1252,12 @@
                 wrapped $ wrap-pick idx child-changes
               diff-tuple-step (.concat acc wrapped) (&+ idx 1) max-idx a b options
           :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) Number Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
+          :schema $ quote $ Fn
+            List $ schema/ChangeOp Dynamic Dynamic
+            , Number Number (List A) (List B) (Map Tag Tag)
+              -> $ List $ schema/ChangeOp Dynamic Dynamic
+              :generics A B
+              :open :reflect
         'diff-tuple-step-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware iteration over enum payloads.")
           :code $ quote $ defn diff-tuple-step-budgeted (state acc idx max-idx a b options)
             if
@@ -1239,10 +1271,13 @@
                     wrapped $ wrap-pick-budgeted state idx child-changes
                   diff-tuple-step-budgeted state (.concat acc wrapped) (&+ idx 1) max-idx a b options
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op) Number Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
+          :schema $ quote $ Fn (Ref DiffWorkState)
+            List $ schema/ChangeOp Dynamic Dynamic
+            , Number Number (List A) (List B) (Map Tag Tag)
+              -> $ List $ schema/ChangeOp Dynamic Dynamic
+              :generics A B
+              :features :state
+              :open :reflect
         'diff-twig $ %{} 'CodeEntry
           :doc "|计算旧、新数据树的 change-op 列表，第三个参数是必需的 options Map。需要受检应用或更新 Struct 字段时使用 try-patch-twig；旧 patch-twig 返回数据而非 PatchResult，且不支持 Struct 字段更新。网络数据先经 decode-changes 校验操作，再在 wire tree 应用补丁并完整解码应用类型。"
           :code $ quote $ defn diff-twig (a b options)
@@ -1257,8 +1292,9 @@
               {} $ :items $ [] 1 2 4
               {} $ :key :id
           :schema $ quote $ Fn A B (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics A B
+            :open :reflect
           :tests $ []
             %{} 'TestEntry (:name |reports-map-and-set-operations)
               :code $ quote $ do
@@ -1391,7 +1427,11 @@
                 (:some reason) (DiffOutcome :budget-exceeded reason stats)
                 (:none) (DiffOutcome :complete changes stats)
           :examples $ []
-          :schema $ quote $ Fn A B (Map Tag Tag) DiffBudget (-> DiffOutcome) (:generics A B) (:features :state)
+          :schema $ quote $ Fn A B (Map Tag Tag) DiffBudget
+            -> $ DiffOutcome Dynamic Dynamic
+            :generics A B
+            :features :state
+            :open :reflect
           :tests $ []
             %{} 'TestEntry (:name |zero-and-one-visited-limits)
               :code $ quote $ do
@@ -1574,7 +1614,7 @@
           :code $ quote $ defn diff-twig-iterate (a b options)
             if (identical? a b) ([])
               if
-                not $ &= (type-of a) (type-of b)
+                not $ &= (value-kind a) (value-kind b)
                 [] $ schema/change-op :replace b
                 cond
                     literal? b
@@ -1598,7 +1638,7 @@
                   true $ []
           :examples $ []
           :schema $ quote $ Fn A B (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics A B
             :open :reflect
         'diff-twig-iterate-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware recursive value dispatcher.")
@@ -1606,7 +1646,7 @@
             if (consume-visited! state)
               if (identical? a b) ([])
                 if
-                  not $ &= (type-of a) (type-of b)
+                  not $ &= (value-kind a) (value-kind b)
                   emit-change state $ schema/change-op :replace b
                   cond
                       literal? b
@@ -1631,7 +1671,7 @@
               []
           :examples $ []
           :schema $ quote $ Fn (Ref DiffWorkState) A B (Map Tag Tag)
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics A B
             :features :state
             :open :reflect
@@ -1640,14 +1680,16 @@
           :code $ quote $ defn emit-change (state change)
             if (consume-emitted! state) ([] change) ([])
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) recollect.schema/change-op
-            -> $ List recollect.schema/change-op
+          :schema $ quote $ Fn (Ref DiffWorkState) (schema/ChangeOp K V)
+            -> $ List $ schema/ChangeOp K V
+            :generics K V
             :features :state
         'empty-changes $ %{} 'CodeEntry (:doc "|类型化的空变更列表，作为差异累加器初值。")
           :code $ quote $ defn empty-changes () ([])
           :examples $ []
           :schema $ quote $ Fn
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp K V
+            :generics K V
         'find-vector-changes $ %{} 'CodeEntry
           :doc "|Internal function to find changes between two vectors. Recursively compares elements from the tail."
           :code $ quote $ defn find-vector-changes (acc idx a-items b-items options)
@@ -1666,9 +1708,12 @@
                   wrapped $ wrap-pick idx child-changes
                 find-vector-changes (.concat acc wrapped) (&+ idx 1) (.rest a-items) (.rest b-items) options
           :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
+          :schema $ quote $ Fn
+            List $ schema/ChangeOp Dynamic Dynamic
+            , Number (List A) (List B) (Map Tag Tag)
+              -> $ List $ schema/ChangeOp Dynamic Dynamic
+              :generics A B
+              :open :reflect
         'find-vector-changes-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware list diff.")
           :code $ quote $ defn find-vector-changes-budgeted (state acc idx a-items b-items options)
             if (diff-state-exceeded? state) acc $ cond
@@ -1687,10 +1732,13 @@
                     wrapped $ wrap-pick-budgeted state idx child-changes
                   find-vector-changes-budgeted state (.concat acc wrapped) (&+ idx 1) (.rest a-items) (.rest b-items) options
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op) Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
+          :schema $ quote $ Fn (Ref DiffWorkState)
+            List $ schema/ChangeOp Dynamic Dynamic
+            , Number (List A) (List B) (Map Tag Tag)
+              -> $ List $ schema/ChangeOp Dynamic Dynamic
+              :generics A B
+              :features :state
+              :open :reflect
         'fold-update $ %{} 'CodeEntry
           :doc "|Internal helper to fold :update operations into :update-in for nested paths."
           :code $ quote $ defn fold-update (k c0)
@@ -1705,7 +1753,10 @@
                 schema/change-op :pick-in (prepend ks k) cs
               _ $ schema/change-op :update k c0
           :examples $ []
-          :schema $ quote $ Fn K recollect.schema/change-op (-> recollect.schema/change-op) (:generics K)
+          :schema $ quote $ Fn K (schema/ChangeOp Dynamic Dynamic)
+            -> $ schema/ChangeOp Dynamic Dynamic
+            :generics K
+            :open :reflect
         'map-splice-changes $ %{} 'CodeEntry
           :doc "|Internal: consume the typed Set/Map results of core &map:diff-triple and omit an empty splice."
           :code $ quote $ defn map-splice-changes (drop-keys new-diff)
@@ -1714,9 +1765,9 @@
               []
               [] $ schema/change-op :map-splice drop-keys new-diff
           :examples $ []
-          :schema $ quote $ Fn (Set K) (Map K W)
-            -> $ List recollect.schema/change-op
-            :generics K W
+          :schema $ quote $ Fn (Set Dynamic) (Map Dynamic Dynamic)
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
+            :open :reflect
         'new-diff-state $ %{} 'CodeEntry
           :doc "|Create isolated work counters for one diff invocation."
           :code $ quote $ defn new-diff-state (budget)
@@ -1777,9 +1828,11 @@
                   [] $ schema/change-op :pick k chunk
                 []
           :examples $ []
-          :schema $ quote $ Fn K (List recollect.schema/change-op)
-            -> $ List recollect.schema/change-op
+          :schema $ quote $ Fn K
+            List $ schema/ChangeOp Dynamic Dynamic
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics K
+            :open :reflect
         'wrap-pick-budgeted $ %{} 'CodeEntry
           :doc "|Wrap nested changes while accounting for the emitted wrapper operation."
           :code $ quote $ defn wrap-pick-budgeted (state k chunk)
@@ -1798,14 +1851,16 @@
                   emit-change state $ schema/change-op :pick k chunk
                 []
           :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) K (List recollect.schema/change-op)
-            -> $ List recollect.schema/change-op
+          :schema $ quote $ Fn (Ref DiffWorkState) K
+            List $ schema/ChangeOp Dynamic Dynamic
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :generics K
             :features :state
+            :open :reflect
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.diff
           :require
-            recollect.util :refer $ literal? =seq compare-more
+            recollect.util :refer $ literal? value-kind =seq compare-more
             recollect.schema :as schema
     'recollect.edn-diff $ %{} 'FileEntry
       :defs $ {}
@@ -2396,10 +2451,11 @@
         '*twig-call-cache $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *twig-call-cache
             assert-type ({})
-              Map AnyFn $ Map Dynamic MemoEntry
+              Map AnyFn $ Map Dynamic $ MemoEntry Dynamic Dynamic
           :examples $ []
           :schema $ quote $ Ref
-            Map AnyFn $ Map Dynamic MemoEntry
+            Map AnyFn $ Map Dynamic $ MemoEntry Dynamic Dynamic
+            :open :cache
         '*twig-frame-active? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *twig-frame-active? false
           :examples $ []
@@ -2407,15 +2463,16 @@
         '*twig-frame-cache $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *twig-frame-cache
             assert-type ({})
-              Map AnyFn $ Map Dynamic MemoEntry
+              Map AnyFn $ Map Dynamic $ MemoEntry Dynamic Dynamic
           :examples $ []
           :schema $ quote $ Ref
-            Map AnyFn $ Map Dynamic MemoEntry
+            Map AnyFn $ Map Dynamic $ MemoEntry Dynamic Dynamic
+            :open :cache
         'MemoEntry $ %{} 'CodeEntry
           :doc "|内部 memo 条目：参数列表与结果分字段保存；异构值只保留在原 variadic 合同中，不再用动态二元 List 表达固定结构。"
-          :code $ quote $ defstruct MemoEntry
-            :args $ List Dynamic
-            :value Dynamic
+          :code $ quote $ defstruct MemoEntry (:generics A V)
+            :args $ List A
+            :value V
           :examples $ []
           :schema $ quote StructDef
         'assoc-cache-entry $ %{} 'CodeEntry (:doc |)
@@ -2442,6 +2499,7 @@
             , V
               -> $ Map Dynamic $ Map Dynamic V
               :generics V
+              :open :cache
           :tests $ [] $ %{} 'TestEntry (:name |preserves-nested-value-type-and-other-keys)
             :code $ quote $ let
                 initial $ {} $ :f
@@ -2670,7 +2728,7 @@
           :examples $ []
           :schema $ quote $ Fn K
             Fn A B $ -> R
-            , A B (-> R) (:generics K A B R) (:features :erased-cache :state)
+            , A B (-> R) (:generics K A B R) (:features :erased-cache :state) (:open :cache)
           :tests $ [] $ %{} 'TestEntry (:name |typed-and-variadic-share-cache)
             :code $ quote $ let
                 calls $ ref 0
@@ -2718,15 +2776,17 @@
       :defs $ {}
         'PatchBatch $ %{} 'CodeEntry
           :doc "|Nominal validated patch batch. Construct with patch-batch and apply with batch .apply-to base."
-          :code $ quote $ defstruct PatchBatch
-            :changes $ List recollect.schema/change-op
+          :code $ quote $ defstruct PatchBatch (:generics K V)
+            :changes $ List $ recollect.schema/ChangeOp K V
             :impls PatchBatchOps
           :examples $ []
           :schema $ quote StructDef
         'PatchBatchOps $ %{} 'CodeEntry
           :doc "|Method contract for applying a validated patch batch to a base tree."
           :code $ quote $ deftrait PatchBatchOps
-            .apply-to $ Fn Self T (-> recollect.patch/PatchResult) (:generics T)
+            .apply-to $ Fn Self T
+              -> $ recollect.patch/PatchResult V
+              :generics T V
           :examples $ []
           :schema $ quote Trait
         'PatchBatchOpsImpl $ %{} 'CodeEntry (:doc "|PatchBatch method implementation.")
@@ -2748,7 +2808,7 @@
           :schema $ quote EnumDef
         'PatchResult $ %{} 'CodeEntry
           :doc "|Nominal patch result carrying an open twig payload on success or a diagnostic PatchError."
-          :code $ quote $ defenum PatchResult (:ok Dynamic) (:err recollect.patch/PatchError)
+          :code $ quote $ defenum PatchResult (:generics V) (:ok V) (:err recollect.patch/PatchError)
           :examples $ []
           :schema $ quote EnumDef
         'as-list $ %{} 'CodeEntry (:doc |)
@@ -2814,14 +2874,20 @@
           :code $ quote $ defn patch-batch (changes)
             %{} PatchBatch $ :changes changes
           :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) (-> PatchBatch)
+          :schema $ quote $ Fn
+            List $ schema/ChangeOp K V
+            -> $ PatchBatch K V
+            :generics K V
           :tags $ #{} :scaffold
         'patch-batch:apply-to $ %{} 'CodeEntry
           :doc "|应用 PatchBatch，委托 try-patch-twig 返回同一名义 PatchResult。成功 payload 仍开放，不能仅凭方法返回声明把它当作原应用类型；网络值须在成功后完整解码。"
           :code $ quote $ defn patch-batch:apply-to (self base)
             try-patch-twig base $ :changes self
           :examples $ []
-          :schema $ quote $ Fn PatchBatch Dynamic (-> PatchResult)
+          :schema $ quote $ Fn (PatchBatch K V) Dynamic
+            -> $ PatchResult Dynamic
+            :generics K V
+            :open :reflect
           :tags $ #{} :scaffold
         'patch-child $ %{} 'CodeEntry
           :doc "|Apply a change to a child read with patch-get; a missing child is patched as nil, so :replace can create it."
@@ -2830,7 +2896,7 @@
               (:some old) (patch-one old change)
               (:none) (patch-one nil change)
           :examples $ []
-          :schema $ quote $ Fn (Option Base) recollect.schema/change-op (-> Dynamic) (:generics Base)
+          :schema $ quote $ Fn (Option Base) (schema/ChangeOp Dynamic Dynamic) (-> Dynamic) (:generics Base) (:open :reflect)
         'patch-error-message $ %{} 'CodeEntry
           :doc "|Render a structured PatchError for compatibility APIs and logs."
           :code $ quote $ defn patch-error-message (error)
@@ -2918,6 +2984,7 @@
               {} $ :c 3
           :schema $ quote $ Fn (Map Dynamic Dynamic) (Set Dynamic) (Map Dynamic Dynamic)
             -> $ Map Dynamic Dynamic
+            :open :reflect
           :tests $ [] $ %{} 'TestEntry (:name |keeps-heterogeneous-patch-contract)
             :code $ quote $ assert=
               {} (:keep 2) (42 |answer) (|flag true)
@@ -2933,7 +3000,7 @@
             patch-map-set
               {} $ :a 1
               , :b 2
-          :schema $ quote $ Fn Base Key Value (-> Dynamic) (:generics Base Key Value)
+          :schema $ quote $ Fn Base Key Value (-> Dynamic) (:generics Base Key Value) (:open :reflect)
         'patch-map-typed $ %{} 'CodeEntry
           :doc "|Apply a map splice whose keys and values follow a known Map contract."
           :code $ quote $ defn patch-map-typed (base removed added)
@@ -3004,7 +3071,7 @@
                       patch-assoc base k0 $ patch-child old-val $ schema/change-op :pick-in rest-ks changes
               _ $ raise $ str |Unknown-patch-operation: change
           :examples $ []
-          :schema $ quote $ Fn Dynamic recollect.schema/change-op (-> Dynamic)
+          :schema $ quote $ Fn Dynamic (schema/ChangeOp Dynamic Dynamic) (-> Dynamic) (:open :reflect)
           :tests $ [] $ %{} 'TestEntry (:name |rejects-unknown-operations)
             :code $ quote $ let
                 result $ try
@@ -3050,7 +3117,10 @@
             quote $ patch-twig
               {} $ :a 1
               [] $ schema/change-op :assoc :a 2
-          :schema $ quote $ Fn Dynamic (List recollect.schema/change-op) (-> Dynamic)
+          :schema $ quote $ Fn Dynamic
+            List $ schema/ChangeOp Dynamic Dynamic
+            -> Dynamic
+            :open :reflect
           :tests $ []
             %{} 'TestEntry (:name |roundtrips-diff-results)
               :code $ quote $ do
@@ -3115,15 +3185,21 @@
               :tags $ #{} :unit
         'patch-type-mismatch $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn patch-type-mismatch (path expected actual-val)
-            PatchResult :err $ PatchError :type-mismatch path expected $ type-of actual-val
+            PatchResult :err $ PatchError :type-mismatch path expected $ value-kind actual-val
           :examples $ []
-          :schema $ quote $ Fn (List PatchPathSegment) Tag V (-> PatchResult) (:generics V) (:open :reflect)
+          :schema $ quote $ Fn (List PatchPathSegment) Tag V
+            -> $ PatchResult Dynamic
+            :generics V
+            :open :reflect
           :tags $ #{} :scaffold
         'patch-unsupported-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn patch-unsupported-container (path base)
-            PatchResult :err $ PatchError :unsupported-container path $ type-of base
+            PatchResult :err $ PatchError :unsupported-container path $ value-kind base
           :examples $ []
-          :schema $ quote $ Fn (List PatchPathSegment) Base (-> PatchResult) (:generics Base) (:open :reflect)
+          :schema $ quote $ Fn (List PatchPathSegment) Base
+            -> $ PatchResult Dynamic
+            :generics Base
+            :open :reflect
           :tags $ #{} :scaffold
         'patch-vector-append $ %{} 'CodeEntry
           :doc "|Append elements to a vector. Used for :vec-append operations."
@@ -3144,13 +3220,13 @@
             :generics T
         'raise-patch-one-mismatch $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn raise-patch-one-mismatch (base)
-            raise $ str "|patch-one cannot apply this change to: " $ type-of base
+            raise $ str "|patch-one cannot apply this change to: " $ value-kind base
           :examples $ []
           :schema $ quote $ Fn Base (-> Never) (:generics Base) (:open :reflect)
           :tags $ #{} :scaffold
         'raise-unsupported-container $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn raise-unsupported-container (base)
-            raise $ str "|Unsupported-patch-container-type: " $ type-of base
+            raise $ str "|Unsupported-patch-container-type: " $ value-kind base
           :examples $ []
           :schema $ quote $ Fn Base (-> Never) (:generics Base) (:open :reflect)
           :tags $ #{} :scaffold
@@ -3209,7 +3285,10 @@
                     (:none) (patch-type-mismatch path :field-key k)
                 true $ patch-unsupported-container path base
           :examples $ []
-          :schema $ quote $ Fn Base Key Value (List PatchPathSegment) (-> PatchResult) (:generics Base Key Value) (:open :decode)
+          :schema $ quote $ Fn Base Key Value (List PatchPathSegment)
+            -> $ PatchResult Dynamic
+            :generics Base Key Value
+            :open :decode
           :tags $ #{} :scaffold
           :tests $ []
             %{} 'TestEntry (:name |checks-dynamic-struct-field-writes)
@@ -3292,7 +3371,10 @@
                     (:none) (patch-type-mismatch path :field-key k)
                 true $ patch-unsupported-container path base
           :examples $ []
-          :schema $ quote $ Fn Base Key (List PatchPathSegment) (-> PatchResult) (:generics Base Key) (:open :decode)
+          :schema $ quote $ Fn Base Key (List PatchPathSegment)
+            -> $ PatchResult Dynamic
+            :generics Base Key
+            :open :decode
           :tags $ #{} :scaffold
         'try-patch-one $ %{} 'CodeEntry
           :doc "|Apply one change operation atomically and return Result."
@@ -3301,7 +3383,9 @@
                 path $ empty-patch-path
               try-patch-one-at base change path
           :examples $ []
-          :schema $ quote $ Fn Dynamic recollect.schema/change-op (-> PatchResult)
+          :schema $ quote $ Fn Dynamic (schema/ChangeOp Dynamic Dynamic)
+            -> $ PatchResult Dynamic
+            :open :reflect
           :tags $ #{} :scaffold
         'try-patch-one-at $ %{} 'CodeEntry
           :doc "|Apply one change operation at a diagnostic path."
@@ -3381,7 +3465,10 @@
                             (:ok next-val) (try-patch-assoc base k0 next-val path)
               _ $ PatchResult :err $ PatchError :unsupported-operation (str change)
           :examples $ []
-          :schema $ quote $ Fn Base recollect.schema/change-op (List PatchPathSegment) (-> PatchResult) (:generics Base)
+          :schema $ quote $ Fn Base (schema/ChangeOp Dynamic Dynamic) (List PatchPathSegment)
+            -> $ PatchResult Dynamic
+            :generics Base
+            :open :reflect
           :tags $ #{} :scaffold
         'try-patch-twig $ %{} 'CodeEntry
           :doc "|原子应用补丁批次，返回名义 PatchResult：:ok 携带开放数据，:err 携带 PatchError；不是自动保留输入类型的 Result<T,PatchError>。支持对已有 Struct 进行受检字段更新，失败不暴露部分结果。网络边界先 decode-changes，在独立 wire tree 应用，再完整 decode 为应用类型；匿名 EDN Enum 不能凭相同 tag 冒充名义 Option 字段。"
@@ -3390,7 +3477,10 @@
                 path $ empty-patch-path
               try-patch-twig-at base changes path
           :examples $ []
-          :schema $ quote $ Fn Dynamic (List recollect.schema/change-op) (-> PatchResult)
+          :schema $ quote $ Fn Dynamic
+            List $ schema/ChangeOp Dynamic Dynamic
+            -> $ PatchResult Dynamic
+            :open :reflect
           :tags $ #{} :scaffold
           :tests $ []
             %{} 'TestEntry (:name |applies-valid-batches)
@@ -3553,11 +3643,12 @@
                 match (try-patch-twig old changes)
                   (:ok raw)
                     do (assert= next raw)
-                      match (edn:from-dynamic raw)
+                      match
+                        edn:parse $ format-cirru-edn raw
                         (:ok value)
                           do
                             assert= expected $ Result :ok value
-                            assert= expected $ edn:parse $ .to-edn value
+                            assert= expected $ edn:parse $ edn:format value
                         (:err message) (raise message)
                   (:err error)
                     raise $ patch-error-message error
@@ -3565,11 +3656,7 @@
                     profile $ recollect.test.fixture/OptionalProfile :name |Ada :score None
                     replacement $ [] $ schema/change-op :replace profile
                   match (try-patch-twig old replacement)
-                    (:ok raw)
-                      do (assert= profile raw)
-                        match (edn:from-dynamic raw)
-                          (:err _) &unit
-                          (:ok _) (raise |expected-edn-to-reject-struct)
+                    (:ok raw) (assert= profile raw)
                     (:err error)
                       raise $ patch-error-message error
               :tags $ #{} :unit
@@ -3583,26 +3670,35 @@
                   (:ok next-base) (recur next-base cs path)
                   (:err error) (PatchResult :err error)
           :examples $ []
-          :schema $ quote $ Fn Dynamic (List recollect.schema/change-op) (List PatchPathSegment) (-> PatchResult)
+          :schema $ quote $ Fn Dynamic
+            List $ schema/ChangeOp Dynamic Dynamic
+            List PatchPathSegment
+            -> $ PatchResult Dynamic
+            :open :reflect
           :tags $ #{} :scaffold
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.patch
           :require (recollect.schema :as schema)
-            recollect.util :refer $ vec-add seq-add
+            recollect.util :refer $ vec-add seq-add value-kind
             recollect.diff :refer $ diff-twig-budgeted unlimited-diff-budget
     'recollect.schema $ %{} 'FileEntry
       :defs $ {}
-        'change-op $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum change-op (:replace Dynamic)
-            :vec-append $ List Dynamic
+        'ChangeOp $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defenum ChangeOp (:generics K V) (:replace V)
+            :vec-append $ List V
             :vec-drop Number
-            :assoc Dynamic Dynamic
-            :set-splice (Set Dynamic) (Set Dynamic)
-            :map-splice (Set Dynamic) (Map Dynamic Dynamic)
-            :update Dynamic recollect.schema/change-op
-            :update-in (List Dynamic) recollect.schema/change-op
-            :pick Dynamic $ List recollect.schema/change-op
-            :pick-in (List Dynamic) (List recollect.schema/change-op)
+            :assoc K V
+            :set-splice (Set V) (Set V)
+            :map-splice (Set K) (Map K V)
+            :update K $ recollect.schema/ChangeOp K V
+            :update-in (List K) (recollect.schema/ChangeOp K V)
+            :pick K $ List $ recollect.schema/ChangeOp K V
+            :pick-in (List K)
+              List $ recollect.schema/ChangeOp K V
+          :examples $ []
+          :schema $ quote EnumDef
+        'change-op $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ def change-op ChangeOp
           :examples $ []
           :schema $ quote EnumDef
         'decode-change-op $ %{} 'CodeEntry (:doc "|按变体标签与载荷类型校验单个 change-op，嵌套操作递归解码。")
@@ -3674,7 +3770,10 @@
                     true $ raise $ str "|recollect cannot decode change operation: " x
               raise $ str "|recollect cannot decode change operation: " x
           :examples $ []
-          :schema $ quote $ Fn Input (-> recollect.schema/change-op) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn Input
+            -> $ ChangeOp Dynamic Dynamic
+            :generics Input
+            :open :decode
         'decode-changes $ %{} 'CodeEntry
           :doc "|在网络/EDN 边界逐项校验并重建 change-op 列表，替代对未知数据的 assert-type。"
           :code $ quote $ defn decode-changes (xs)
@@ -3685,13 +3784,14 @@
                 raise $ str "|recollect expected a list of changes: " msg
           :examples $ []
           :schema $ quote $ Fn Input
-            -> $ List recollect.schema/change-op
+            -> $ List $ ChangeOp Dynamic Dynamic
             :generics Input
+            :open :decode
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             {} $ :states $ {}
           :examples $ []
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote $ Map Tag (Map Tag Any)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.schema
     'recollect.test.fixture $ %{} 'FileEntry
@@ -3755,13 +3855,31 @@
         'literal? $ %{} 'CodeEntry
           :doc "|Check if value is a literal type (string, number, boolean, nil, tag, or symbol)."
           :code $ quote $ defn literal? (x)
-            let
-                kind $ type-of x
-              or (= kind :string) (= kind :number) (= kind :bool) (= kind :nil) (= kind :tag) (= kind :symbol)
+            or (string? x) (number? x) (bool? x) (nil? x) (tag? x) (symbol? x)
           :examples $ []
             quote $ literal? 123
             quote $ literal? $ [] 1 2
           :schema $ quote $ Fn Input (-> Bool) (:generics Input) (:open :reflect)
+        'value-kind $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn value-kind (x)
+            cond
+                nil? x
+                , :nil
+              (bool? x) :bool
+              (number? x) :number
+              (string? x) :string
+              (tag? x) :tag
+              (symbol? x) :symbol
+              (list? x) :list
+              (map? x) :map
+              (set? x) :set
+              (struct? x) :struct
+              (enum? x) :enum
+              (fn? x) :fn
+              (ref? x) :ref
+              true :unknown
+          :examples $ []
+          :schema $ quote $ Fn Input (-> Tag) (:generics Input) (:open :reflect)
         'vec-add $ %{} 'CodeEntry
           :doc "|Append vector ys to vector xs. Returns a new vector with all elements from xs followed by all elements from ys."
           :code $ quote $ defn vec-add (xs ys)
@@ -3967,8 +4085,9 @@
             diff-twig 1 1 $ {}
           :examples $ []
           :schema $ quote $ Fn
-            -> $ List recollect.schema/change-op
+            -> $ List $ schema/ChangeOp Dynamic Dynamic
             :features :js-ffi
+            :open :reflect
         'test-diff-identical-empty $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-diff-identical-empty ()
             if
