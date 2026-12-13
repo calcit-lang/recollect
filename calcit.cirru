@@ -3987,7 +3987,7 @@
                 &+ (expect-number a "|tag probe expected numeric payloads") (expect-number b "|tag probe expected numeric payloads")
               _ 0
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'sample-api-base $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn sample-api-base ()
             {}
@@ -4067,7 +4067,7 @@
                     if (.includes? flags :c) 10 0
                     &+ n2 n3
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'test-app-twig-roundtrip-summary $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-app-twig-roundtrip-summary ()
             let
@@ -4100,7 +4100,7 @@
                 &+ (.len card)
                   &+ n0 $ &+ n1 $ &+ n2 n3
           :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :state)
+          :schema $ quote $ Fn (-> Number) (:features :state) (:open :reflect)
         'test-arg-order $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-arg-order (a b)
             if (empty? b) 1 0
@@ -4223,7 +4223,7 @@
                   , "|patch probe expected numeric map values"
               &+ (.len patched) value0
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'test-map-patch $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-map-patch ()
             let
@@ -4239,7 +4239,7 @@
                   , "|patch probe expected numeric map values"
               &+ (.len patched) (&+ value0 value1)
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'test-map-patch2 $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-map-patch2 ()
             let
@@ -4249,7 +4249,7 @@
                 patched $ expect-map (patch-twig a changes) "|patch probe expected a Map"
               .len patched
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'test-num-order $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-num-order (a b) (if true b 0)
           :examples $ []
@@ -4260,7 +4260,8 @@
           :schema $ quote $ Fn (-> Number)
         'test-patch-empty $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-patch-empty ()
-            patch-twig 1 $ assert-type ([]) (List recollect.schema/change-op)
+            patch-twig 1 $ assert-type ([])
+              List $ schema/ChangeOp Dynamic Dynamic
           :examples $ []
           :schema $ quote $ Fn (-> Dynamic) (:features :js-ffi)
         'test-patch-one-assoc $ %{} 'CodeEntry (:doc |)
@@ -4275,7 +4276,7 @@
                   , "|patch probe expected numeric map values"
               &+ (.len patched) value0
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'test-scalar-change $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-scalar-change ()
             patch-twig 1 $ diff-twig 1 2 $ {}
@@ -4299,7 +4300,7 @@
               &+ (.len s)
                 if (.includes? s 4) 10 0
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
         'test-tuple-patch $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn test-tuple-patch ()
             let
@@ -4354,7 +4355,7 @@
               &+ (.len xs)
                 &+ n0 $ &+ n1 n2
           :examples $ []
-          :schema $ quote $ Fn (-> Number)
+          :schema $ quote $ Fn (-> Number) (:open :reflect)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.wasm-test
           :require
