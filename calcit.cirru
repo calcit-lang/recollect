@@ -7,113 +7,75 @@
       :feature-policy $ {}
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |respo-value.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'recollect.app.updater/Op
-    :test $ {} (:description |) (:init-fn 'recollect.app.main/test!) (:mode :native) (:reload-fn 'recollect.app.main/test!) (:target :native)
+    :test $ {} (:description |) (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
       :feature-policy $ {}
-      :modules $ [] |js-ffi/
+      :modules $ []
       :type-slots $ {}
   :files $ {}
     'recollect.app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'DemoTree $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion DemoTree Number String Tag (List DemoTree) (Map Tag DemoTree)
-          :examples $ []
-          :schema $ quote UnionDef
-        'comp-container $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defcomp comp-container (data-twig client-store)
-            let
-                states $ .unwrap-or (get client-store :states) ({})
+        'comp-container $ %{} 'CodeEntry
+          :doc "|Root Respo demo component rendering closed TwigVal trees and diff frames"
+          :code $ quote $ defcomp comp-container (data-twig client-twig)
+            div
+              {} $ :style $ &merge ui/global ui/fullscreen
               div
-                {} $ :style $ &merge ui/global ui/fullscreen
+                {} $ :style ui/row
+                memo-comp-by :panel comp-panel
                 div
-                  {} $ :style ui/row
-                  memo-comp-by :panel comp-panel
+                  {} $ :style ui/expand
                   div
-                    {} $ :style ui/expand
-                    div
-                      {} $ :style $ .assoc ui/row :padding |8px
-                      pre $ {} (:class-name css-code-block)
-                        :inner-text $ match data-twig
-                          (:some twig)
-                            trim $ format-cirru-edn twig
-                          (:none)
-                            trim $ format-cirru-edn nil
-                      space-x 8
-                      pre $ {} (:class-name css-code-block)
-                        :inner-text $ trim $ format-cirru-edn client-store
-                    comp-value (>> states :value) client-store 0
-                div ({})
-                  let
-                      changes $ diff-twig deep-a deep-b $ {}
-                      changes2 $ diff-twig deep-a 1 $ {}
-                    pre $ {}
-                      :style $ {} (:line-height |1.4) (:margin "|0 8px")
-                      :inner-text $ format-cirru-edn changes
+                    {} $ :style $ .assoc ui/row :padding |8px
+                    pre $ {} (:class-name css-code-block)
+                      :inner-text $ match data-twig
+                        (:some twig)
+                          trim $ format-twig-val twig
+                        (:none) |nil
+                    space-x 8
+                    pre $ {} (:class-name css-code-block)
+                      :inner-text $ trim $ format-twig-val client-twig
+              div ({})
+                let
+                    changes $ diff-twig-val deep-a deep-b
+                  pre $ {}
+                    :style $ {} (:line-height |1.4) (:margin "|0 8px")
+                    :inner-text $ format-patch-frame changes
           :examples $ []
-          :schema $ quote $ Fn
-            Option $ Map Tag T
-            Map Tag Dynamic
-            -> respo.schema/Component
-            :generics T
-            :features :state
-          :tests $ [] $ %{} 'TestEntry (:name |option-display-keeps-original-nil-and-map-text)
-            :code $ quote $ let
-                verify $ fn (input expected)
-                  hint-fn $ Fn
-                    Option $ Map Tag Dynamic
-                    , Dynamic (-> Unit) (:features :js-ffi)
-                  let
-                      html $ respo.memo/with-memo-frame $ fn ()
-                        respo.render.html/make-string $ comp-container input $ {}
-                          :states $ {}
-                          :client-proof 3
-                      text $ trim $ format-cirru-edn expected
-                      first-section $ .unwrap $ .get (split html |</pre>) 0
-                    assert |first-pre-contains-original-encoded-value $ ends-with? first-section $ str |> text
-              verify None nil
-              verify
-                Some $ {} $ :display-proof 7
-                {} $ :display-proof 7
-              verify
-                Some $ {}
-                {}
-            :tags $ #{} :app-js
+          :schema $ quote $ Fn (Option TwigVal) TwigVal (-> respo.schema/Component) (:features :state)
         'css-code-block $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-code-block
             {} $ |$0 $ {} (:line-height |20px) (:margin 0) (:padding |8px) (:border-radius |4px)
               :background-color $ hsl 0 0 90
           :examples $ []
           :schema $ quote String
-        'deep-a $ %{} 'CodeEntry (:doc |)
+        'deep-a $ %{} 'CodeEntry
+          :doc "|Sample initial TwigVal tree for visual diff display"
           :code $ quote $ def deep-a
-            {}
-              :a $ {} $ :b
-                [] 1 2 $ {} $ :c
-                  {} (:kind :leaf) (:text |demo) (:time :a) (:by |me)
-                    :children $ {} (:a 1) (:b 2)
-              :aa1 2
+            TwigVal :map $ [] $ twig-entry-tag |a
+              TwigVal :map $ []
+                twig-entry-tag |b $ TwigVal :number 1
+                twig-entry-tag |c $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2)
           :examples $ []
-          :schema $ quote $ Map Tag DemoTree
-        'deep-b $ %{} 'CodeEntry (:doc |)
+          :schema $ quote TwigVal
+        'deep-b $ %{} 'CodeEntry
+          :doc "|Sample updated TwigVal tree for visual diff display"
           :code $ quote $ def deep-b
-            {}
-              :a $ {} $ :b
-                [] 1 2 $ {} $ :c
-                  {} (:kind :leaf) (:text |demo2) (:time 112) (:by |me2)
-                    :children $ {} (:a 1) (:b 3)
-              :aa1 4
+            TwigVal :map $ [] $ twig-entry-tag |a
+              TwigVal :map $ []
+                twig-entry-tag |b $ TwigVal :number 2
+                twig-entry-tag |c $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2) (TwigVal :number 3)
           :examples $ []
-          :schema $ quote $ Map Tag DemoTree
+          :schema $ quote TwigVal
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.app.comp.container
           :require
             respo-ui.core :refer $ hsl
             respo-ui.core :as ui
-            respo.core :refer $ defcomp >> <> span div pre memo-comp-by
+            respo.core :refer $ defcomp <> div pre memo-comp-by
             respo.css :refer $ defstyle
             respo.comp.space :refer $ space-x
             recollect.app.comp.panel :refer $ comp-panel
-            respo-value.comp.value :refer $ comp-value
-            recollect.diff :refer $ diff-twig
+            recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag diff-twig-val format-twig-val format-patch-frame
     'recollect.app.comp.panel $ %{} 'FileEntry
       :defs $ {}
         'ButtonAction $ %{} 'CodeEntry (:doc |)
@@ -223,286 +185,109 @@
         :code $ quote $ ns recollect.app.config
     'recollect.app.main $ %{} 'FileEntry
       :defs $ {}
-        '*client-store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defref *client-store schema/store
+        '*client-twig $ %{} 'CodeEntry
+          :doc "|Client-side TwigVal synchronized via diff-twig-val and patch-twig-val"
+          :code $ quote $ defref *client-twig
+            demo-store->twig-val $ initial-store
           :examples $ []
-          :schema $ quote $ Ref (Map Tag Dynamic)
-        '*data-twig $ %{} 'CodeEntry (:doc |)
+          :schema $ quote $ Ref TwigVal
+        '*data-twig $ %{} 'CodeEntry (:doc "|Latest projected TwigVal snapshot")
           :code $ quote $ defref *data-twig
-            assert-type None $ Option $ Map Tag Dynamic
+            assert-type None $ Option TwigVal
           :examples $ []
-          :schema $ quote $ Ref
-            Option $ Map Tag Dynamic
-        '*store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defref *store
-            &merge schema/store $ {} (:lit-0 1)
-              :vec-0 $ [] $ {} (:a 1)
-              :vec-0 $ [] $ {} (:a 1)
-              :set-0 $ #{} 1 :a
-              :map-0 $ {} $ :x 0
-              :in-map $ {} (:lit-1 1)
-                :vec-1 $ [] $ {} (:a 1)
-              :date $ {} (:year 2016) (:month 10)
-              :user $ {} $ :name |Chen
-              :types $ {} (:name 1) (|name 2)
+          :schema $ quote $ Ref (Option TwigVal)
+        '*store $ %{} 'CodeEntry (:doc "|Demo application store reference")
+          :code $ quote $ defref *store (initial-store)
           :examples $ []
-          :schema $ quote $ Ref (Map Tag Dynamic)
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+          :schema $ quote $ Ref DemoStore
+        'dispatch! $ %{} 'CodeEntry (:doc "|Apply Op to demo store and sync client TwigVal")
           :code $ quote $ defn dispatch! (op)
-            when (and config/dev?)
-              shared/console-log! $ str |Dispatch: op
-            reset! *store $ next-store op
+            reset! *store $ updater @*store op
+            render-data-twig!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn recollect.app.updater/Op (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () (calcit.js/load-console-formatter!)
+          :schema $ quote $ Fn Op (-> Unit) (:features :io :js-ffi :state)
+        'hud-notify! $ %{} 'CodeEntry (:doc "|Typed wrapper around bottom-tip default export")
+          :code $ quote $ defn hud-notify! (kind msg)
+            let
+                notify! $ js-cast hud! $ Fn String String (-> Unit) (:features :js-ffi)
+              notify! kind msg
+              , &unit
+          :examples $ []
+          :schema $ quote $ Fn String String (-> Unit) (:features :js-ffi)
+        'main! $ %{} 'CodeEntry (:doc "|Browser demo entry point")
+          :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             if
               .some? $ browser/query-selector |meta.respo-ssr
               render-app! realize-ssr!
             render-app! render!
-            add-watch! *store :changes $ fn (store prev) (render-data-twig!)
-            add-watch! *client-store :changes $ fn (client-store prev) (render-app! render!)
-            ; render-data-twig!
             println "|app started!"
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'next-client-store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn next-client-store (changes)
-            decode-map-as (patch-twig @*client-store changes) (Map Tag Dynamic)
-          :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op)
-            -> $ Map Tag Dynamic
-            :features :state
-        'next-data-twig $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn next-data-twig () (twig-container @*store)
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ Map Tag Dynamic
-            :features :state
-        'next-store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn next-store (op) (updater @*store op)
-          :examples $ []
-          :schema $ quote $ Fn recollect.app.updater/Op
-            -> $ Map Tag Dynamic
-            :features :io :js-ffi :state
-        'reload! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn reload! ()
-            if (js-nullish? build-errors)
-              do (remove-watch! *store :changes) (remove-watch! *client-store :changes) (clear-cache!)
-                add-watch! *store :changes $ fn (store prev) (render-data-twig!)
-                add-watch! *client-store :changes $ fn (client-store prev) (render-app! render!)
-                clear-twig-caches!
-                ; render-data-twig!
-                render-app! render!
-                hud! |ok~ |Ok
-              hud! |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry (:doc "|Hot-reload entry point")
+          :code $ quote $ defn reload! ()
+            if (js-nullish? build-errors)
+              do (clear-cache!) (render-app! render!) (hud-notify! |ok~ |Ok)
+              hud-notify! |error $ str build-errors
+            , &unit
+          :examples $ []
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
+        'render-app! $ %{} 'CodeEntry (:doc "|Render demo app into .app mount target")
           :code $ quote $ defn render-app! (renderer)
-            render-memo/with-memo-frame $ fn () $ renderer
-              .unwrap $ respo.ffi.browser/query-selector |.app
-              comp-container @*data-twig @*client-store
-              , dispatch!
+            match (browser/query-selector |.app)
+              (:some mount-target)
+                renderer (js-cast mount-target respo.dom/DomElement) (comp-container @*data-twig @*client-twig) dispatch!
+              (:none) &unit
             , &unit
           :examples $ []
           :schema $ quote $ Fn
             Fn respo.dom/DomElement respo.schema/Component
-              Fn recollect.app.updater/Op (-> Unit) (:features :io :state)
+              Fn Op (-> Unit) (:features :io :state)
               -> Unit
               :features :io :js-ffi :state
             -> Unit
             :features :io :js-ffi :state
-        'render-data-twig! $ %{} 'CodeEntry (:doc |)
+        'render-data-twig! $ %{} 'CodeEntry
+          :doc "|Diff projected TwigVal and patch client-side TwigVal"
           :code $ quote $ defn render-data-twig! ()
             let
-                data-twig $ twig-container @*store
-                options $ {} $ :key :id
-                changes $ match @*data-twig
-                  (:some previous) (diff-twig previous data-twig options)
-                  (:none)
-                    [] $ schema/change-op :replace data-twig
-              shared/console-log! $ str |Changes changes
-              ; println "|Data twig:" data-twig
-              reset! *data-twig $ Some $ next-data-twig
-              reset! *client-store $ next-client-store changes
-            , &unit
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
-        'test! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test! ()
-            let
-                old $ {} (:id 1)
-                  :items $ [] 1 2 3
-                updated $ {} (:id 1)
-                  :items $ [] 1 6 7
-                changes $ diff-twig old updated $ {} (:key :id)
-              assert |JS-diff-and-patch-roundtrip $ &= updated $ patch-twig old changes
-              let
-                  bounded-outcome $ diff-twig-budgeted old updated
-                    {} $ :key :id
-                    recollect.diff/DiffBudget :max-visited None :max-emitted None
-                match bounded-outcome
-                  (:complete bounded-changes stats)
-                    do
-                      assert |JS-budgeted-diff-matches-legacy $ &= changes bounded-changes
-                      assert |JS-budgeted-diff-counts-work $ &> (:visited-nodes stats) 0
-                  _ $ assert |JS-budgeted-diff-must-complete false
-              assert= &unit $ memo/reset-twig-memo!
-              assert= &unit $ memo/begin-twig-frame!
-              assert= &unit $ memo/finish-twig-frame!
-              assert= &unit $ clear-twig-caches!
+                next-twig $ demo-store->twig-val @*store
+                prev-twig $ .unwrap-or @*data-twig next-twig
+                changes $ diff-twig-val prev-twig next-twig
+              reset! *data-twig $ Some next-twig
+              reset! *client-twig $ patch-twig-val @*client-twig changes
+              render-app! render!
               , &unit
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.app.main
           :require
             respo.core :refer $ render! clear-cache! realize-ssr!
             recollect.app.comp.container :refer $ comp-container
-            cljs.reader :refer $ read-string
-            recollect.app.twig.container :refer $ twig-container
-            recollect.diff :refer $ diff-twig diff-twig-budgeted
-            recollect.patch :refer $ patch-twig
-            recollect.app.updater :refer $ updater
-            recollect.schema :as schema
+            recollect.edn-diff :refer $ TwigVal TwigKey TwigEntry TwigChange TwigPatchError twig-entry-tag twig-val= diff-twig-val format-patch-frame parse-patch-frame try-patch-twig-val patch-twig-val
+            recollect.app.updater :refer $ DemoStore Op initial-store demo-store->twig-val updater
             recollect.app.config :as config
-            recollect.twig :refer $ clear-twig-caches!
             |./calcit.build-errors.mjs :default build-errors
             |bottom-tip :default hud!
             js-ffi.browser :as browser
-            js-ffi.shared :as shared
-            recollect.memo :as memo
-            respo.memo :as render-memo
-    'recollect.app.twig.container $ %{} 'FileEntry
-      :defs $ {}
-        'normalize-field $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn normalize-field (field)
-            match field
-              (:none) None
-              (:some value)
-                if (identical? value nil) None $ Some value
-          :examples $ []
-          :schema $ quote $ Fn (Option T)
-            -> $ Option T
-            :generics T
-          :tests $ [] $ %{} 'TestEntry (:name |retains-concrete-payload-types)
-            :code $ quote $ let
-                number $ fn ()
-                  hint-fn $ Fn $ -> (Option Number)
-                  normalize-field $ Some 0
-                text $ fn ()
-                  hint-fn $ Fn $ -> (Option String)
-                  normalize-field $ Some |
-              assert= (Some 0) (number)
-              assert= (Some |) (text)
-            :tags $ #{} :unit
-        'twig-card $ %{} 'CodeEntry
-          :doc "|演示 wire Map 的构造边界。内部使用 Option；写入 Map 时只放有值的 :user/:date，none 和 some nil 都不写这个键。"
-          :code $ quote $ defn twig-card (user date)
-            let
-                with-field $ fn (m k field)
-                  hint-fn $ Fn (Map Tag Dynamic) Tag (Option T)
-                    -> $ Map Tag Dynamic
-                    :generics T
-                  match field
-                    (:some value)
-                      if (identical? value nil) m $ .assoc m k value
-                    (:none) m
-              -> ({}) (with-field :user user) (with-field :date date)
-          :examples $ []
-          :schema $ quote $ Fn (Option User) (Option Date)
-            -> $ Map Tag Dynamic
-            :generics User Date
-          :tests $ [] $ %{} 'TestEntry (:name |writes-only-present-fields)
-            :code $ quote $ let
-                absent $ twig-card None None
-                explicit-nil $ twig-card (Some nil) (Some nil)
-                values $ twig-card (Some false) (Some 0)
-                empty-value $ twig-card (Some |) None
-              assert= false $ .contains-key? absent :user
-              assert= false $ .contains-key? absent :date
-              assert |none-leaves-the-key-out $ &= ({}) absent
-              assert |explicit-nil-keeps-original-wire-value $ &= absent explicit-nil
-              assert |false-and-zero-are-not-absent $ &=
-                {} (:user false) (:date 0)
-                , values
-              assert |empty-string-is-not-absent $ &=
-                {} $ :user |
-                , empty-value
-            :tags $ #{} :unit
-        'twig-container $ %{} 'CodeEntry
-          :doc "|使用类型化二参数 memo 保留 Map 返回合同。缺失与显式 nil 在 memo 前规范为同一 none，以保留旧缓存命中和 identity；false/0/空串保留为 some。其他 store 字段原样保留。"
-          :code $ quote $ defn twig-container (store)
-            merge store $ {} $ :card
-              memo-twig-by2 :card twig-card
-                normalize-field $ get store :user
-                normalize-field $ get store :date
-          :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic)
-            -> $ Map Tag Dynamic
-            :features :state
-          :tests $ []
-            %{} 'TestEntry (:name |missing-and-nil-keep-card-cache-identity)
-              :code $ quote $ do (recollect.memo/reset-twig-memo!)
-                let
-                    absent $ twig-container $ {} (:extra 7)
-                    explicit-nil $ twig-container $ {} (:extra 8) (:user nil) (:date nil)
-                    absent-card $ .unwrap $ get absent :card
-                    nil-card $ .unwrap $ get explicit-nil :card
-                  assert |same-card-cache-entry $ identical? absent-card nil-card
-                  assert |absent-wire-fields $ &= ({}) absent-card
-                  assert= 7 $ decode-map-as
-                    .unwrap $ get absent :extra
-                    , 'Number
-                  assert= 8 $ decode-map-as
-                    .unwrap $ get explicit-nil :extra
-                    , 'Number
-                  assert= false $ .contains-key? absent :user
-                  assert= true $ .contains-key? explicit-nil :user
-                recollect.memo/reset-twig-memo!
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |false-zero-and-empty-keep-values-and-cache)
-              :code $ quote $ let
-                  verify $ fn (value)
-                    hint-fn $ Fn T (-> Unit) (:generics T)
-                    recollect.memo/reset-twig-memo!
-                    let
-                        store $ {} (:user value) (:date value) (:extra 9)
-                        first-twig $ twig-container store
-                        again $ twig-container store
-                        empty-twig $ twig-container $ {}
-                        first-card $ .unwrap $ get first-twig :card
-                      assert |payload-preserved $ &=
-                        {} (:user value) (:date value)
-                        , first-card
-                      assert |same-payload-keeps-card-identity $ identical? first-card $ .unwrap (get again :card)
-                      assert |nil-is-distinct-from-present-value $ not $ identical? first-card
-                        .unwrap $ get empty-twig :card
-                      assert= 9 $ decode-map-as
-                        .unwrap $ get first-twig :extra
-                        , 'Number
-                    recollect.memo/reset-twig-memo!
-                verify false
-                verify 0
-                verify |
-              :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.app.twig.container
-          :require $ recollect.memo :refer $ memo-twig-by2
     'recollect.app.updater $ %{} 'FileEntry
       :defs $ {}
-        'DemoCursorKey $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion DemoCursorKey Tag String Number Bool Symbol (List DemoCursorKey)
+        'DemoStore $ %{} 'CodeEntry (:doc "|Closed RefSafe store for the Recollect demo app")
+          :code $ quote $ defstruct DemoStore (:lit-0 Number) (:lit-1 Number)
+            :map-0 $ Map Tag Number
+            :vec-0 $ List Number
+            :set-0 $ List Number
+            :month Number
+            :kind-num Number
           :examples $ []
-          :schema $ quote UnionDef
+          :schema $ quote StructDef
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the demo app, bound to the :dispatch-op type slot."
           :code $ quote $ defenum Op
-            :states (List DemoCursorKey) Dynamic
+            :states (List respo.schema/CoordKey) respo.schema/StateValue
             :lit-0 Number
             :lit-1 Number
             :map-0 Number
@@ -515,1298 +300,108 @@
             :types Number
           :examples $ []
           :schema $ quote EnumDef
-        'updater $ %{} 'CodeEntry (:doc |)
+        'demo-store->twig-val $ %{} 'CodeEntry
+          :doc "|Project closed DemoStore into a closed TwigVal tree for diffing and syncing"
+          :code $ quote $ defn demo-store->twig-val (store)
+            let
+                map-entries-list $ .fold
+                  map-entries $ :map-0 store
+                  assert-type ([]) (List TwigEntry)
+                  fn (acc entry)
+                    conj acc $ twig-entry-tag
+                      to-string $ :key entry
+                      TwigVal :number $ :value entry
+                vec-vals $ nums->twig-list (:vec-0 store) 0
+                  &list:count $ :vec-0 store
+                  []
+                set-vals $ nums->twig-list (:set-0 store) 0
+                  &list:count $ :set-0 store
+                  []
+              TwigVal :map $ []
+                twig-entry-tag |lit-0 $ TwigVal :number $ :lit-0 store
+                twig-entry-tag |lit-1 $ TwigVal :number $ :lit-1 store
+                twig-entry-tag |map-0 $ TwigVal :map map-entries-list
+                twig-entry-tag |vec-0 $ TwigVal :list vec-vals
+                twig-entry-tag |set-0 $ TwigVal :list set-vals
+                twig-entry-tag |month $ TwigVal :number $ :month store
+                twig-entry-tag |kind-num $ TwigVal :number $ :kind-num store
+          :examples $ []
+          :schema $ quote $ Fn DemoStore (-> TwigVal)
+        'initial-store $ %{} 'CodeEntry (:doc "|Construct the initial closed DemoStore")
+          :code $ quote $ defn initial-store ()
+            DemoStore :lit-0 0 :lit-1 0 :map-0
+              assert-type
+                {} $ :x 1
+                Map Tag Number
+              , :vec-0
+                assert-type ([] 1 2) (List Number)
+                , :set-0
+                  assert-type ([] 1 2) (List Number)
+                  , :month 1 :kind-num 0
+          :examples $ []
+          :schema $ quote $ Fn (-> DemoStore)
+        'nums->twig-list $ %{} 'CodeEntry (:doc "|Convert List Number into List TwigVal")
+          :code $ quote $ defn nums->twig-list (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              TwigVal :number $ &list:nth xs idx
+          :examples $ []
+          :schema $ quote $ Fn (List Number) Number Number (List TwigVal)
+            -> $ List TwigVal
+        'updater $ %{} 'CodeEntry
+          :doc "|Pure closed state updater for the Recollect demo app"
           :code $ quote $ defn updater (store op)
             match op
-              (:states cursor s)
-                decode-map-as (update-states store cursor s) (Map Tag Dynamic)
-              (:lit-0 d) (.assoc store :lit-0 d)
+              (:states _cursor _s) store
+              (:lit-0 d)
+                struct-with store $ :lit-0 d
               (:lit-1 d)
-                .assoc store :in-map $ .assoc
-                  decode-map-as
-                    .unwrap $ get store :in-map
-                    Map Tag Dynamic
-                  , :lit-1 d
+                struct-with store $ :lit-1 d
               (:map-0 d)
-                .assoc store :map-0 $ .assoc
-                  decode-map-as
-                    .unwrap $ get store :map-0
-                    Map Tag Dynamic
-                  , :y d
+                struct-with store $ :map-0 $ .assoc (:map-0 store) :y d
               (:map-0-rm)
-                .assoc store :map-0 $ .dissoc
-                  decode-map-as
-                    match (get store :map-0)
-                      (:some v)
-                        if
-                          or (identical? nil v) (identical? false v)
-                          {}
-                          , v
-                      (:none) ({})
-                    Map Tag Dynamic
-                  , :y
+                struct-with store $ :map-0 $ .dissoc (:map-0 store) :y
               (:vec-0 d)
-                .assoc store :vec-0 $ .append
-                  .append
-                    decode-map-as
-                      .unwrap $ get store :vec-0
-                      List Dynamic
-                    , d
-                  , :cursor
+                struct-with store $ :vec-0 $ conj (:vec-0 store) d
               (:vec-0-rm)
-                .assoc store :vec-0 $ .butlast $ decode-map-as
-                  .unwrap $ get store :vec-0
-                  List Dynamic
-              (:set-0 d)
-                .assoc store :set-0 $ &union
-                  decode-map-as
-                    .unwrap $ get store :set-0
-                    Set Dynamic
-                  #{} d
-              (:set-0-rm)
-                match (get store :set-0)
-                  (:none) (raise |Expected-set-for-set-0)
-                  (:some raw)
-                    match
-                      try-decode-map-as raw $ Set Dynamic
-                      (:ok items)
-                        .assoc store :set-0 $ match (.destruct items)
-                          (:some _item rest) rest
-                          (:none) items
-                      (:err _) (raise |Expected-set-for-set-0)
-              (:date)
                 let
-                    date $ decode-map-as
-                      match (get store :date)
-                        (:some v)
-                          if
-                            or (identical? nil v) (identical? false v)
-                            {}
-                            , v
-                        (:none) ({})
-                      Map Tag Dynamic
-                  .assoc store :date $ .assoc date :month $ inc
-                    decode-map-as
-                      match (get date :month)
-                        (:some v)
-                          if
-                            or (identical? nil v) (identical? false v)
-                            , 0 v
-                        (:none) 0
-                      , 'Number
+                    xs $ :vec-0 store
+                    len $ &list:count xs
+                  struct-with store $ :vec-0 $ if (&> len 0)
+                    &list:slice xs 0 $ &- len 1
+                    , xs
+              (:set-0 d)
+                let
+                    xs $ :set-0 store
+                  if (.includes? xs d) store $ struct-with store $ :set-0 (conj xs d)
+              (:set-0-rm)
+                let
+                    xs $ :set-0 store
+                    len $ &list:count xs
+                  struct-with store $ :set-0 $ if (&> len 0)
+                    &list:slice xs 0 $ &- len 1
+                    , xs
+              (:date)
+                struct-with store $ :month $ &+ (:month store) 1
               (:types d)
-                .assoc store :types $ .assoc
-                  decode-map-as
-                    .unwrap $ get store :types
-                    Map Dynamic Dynamic
-                  , d true
-              _ $ do (eprintln "|Unhandled op:" op) store
+                struct-with store $ :kind-num d
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) Op
-            -> $ Map Tag Dynamic
-            :features :io
-          :tests $ []
-            %{} 'TestEntry (:name |required-fields-reject-missing-and-nil)
-              :code $ quote $ let
-                  verify $ fn (key op expected)
-                    hint-fn $ Fn Tag Op String $ -> Unit
-                    assert |missing-field-is-rejected $ try
-                      do
-                        updater ({}) op
-                        , false
-                      fn (error) true
-                    assert= expected $ try
-                      do
-                        updater
-                          {} $ key nil
-                          , op
-                        raise |unexpected-success
-                      fn (error) error
-                verify :in-map (:: :lit-1 1) "|decode-map-as failed at $: expected map, got nil"
-                verify :map-0 (:: :map-0 1) "|decode-map-as failed at $: expected map, got nil"
-                verify :vec-0 (:: :vec-0 1) "|decode-map-as failed at $: expected list, got nil"
-                verify :vec-0 (:: :vec-0-rm) "|decode-map-as failed at $: expected list, got nil"
-                verify :set-0 (:: :set-0 1) "|decode-map-as failed at $: expected set, got nil"
-                verify :types (:: :types 1) "|decode-map-as failed at $: expected map, got nil"
-              :tags $ #{} :unit
-            %{} 'TestEntry
-              :name |existing-truthy-defaults-and-errors-are-preserved
-              :code $ quote $ let
-                  verify $ fn (value)
-                    hint-fn $ Fn Dynamic $ -> Unit
-                    assert |map-removal-fallback $ &=
-                      {} $ :map-0 $ {}
-                      updater
-                        {} $ :map-0 value
-                        :: :map-0-rm
-                    assert |date-fallback $ &=
-                      {} $ :date $ {} (:month 1)
-                      updater
-                        {} $ :date value
-                        :: :date
-                    assert |month-fallback $ &=
-                      {} $ :date $ {} (:month 1)
-                      updater
-                        {} $ :date $ {} (:month value)
-                        :: :date
-                verify nil
-                verify false
-                assert |missing-map-removal $ &=
-                  {} $ :map-0 $ {}
-                  updater ({}) (:: :map-0-rm)
-                assert |missing-date $ &=
-                  {} $ :date $ {} (:month 1)
-                  updater ({}) (:: :date)
-                assert |missing-month-and-other-fields $ &=
-                  {} (:extra 4)
-                    :date $ {} (:year 2026) (:month 1)
-                  updater
-                    {} (:extra 4)
-                      :date $ {} $ :year 2026
-                    :: :date
-                assert |zero-month-is-a-number $ &=
-                  {} $ :date $ {} (:month 1)
-                  updater
-                    {} $ :date $ {} (:month 0)
-                    :: :date
-                assert |normal-month-increments $ &=
-                  {} $ :date $ {} (:month 3)
-                  updater
-                    {} $ :date $ {} (:month 2)
-                    :: :date
-                assert= "|decode-map-as failed at $: expected map, got number" $ try
-                  do
-                    updater
-                      {} $ :date 0
-                      :: :date
-                    raise |unexpected-success
-                  fn (error) error
-                assert= "|decode-map-as failed at $: expected map, got string" $ try
-                  do
-                    updater
-                      {} $ :map-0 |
-                      :: :map-0-rm
-                    raise |unexpected-success
-                  fn (error) error
-                assert= "|decode-map-as failed at $: expected number, got string" $ try
-                  do
-                    updater
-                      {} $ :date $ {} (:month |)
-                      :: :date
-                    raise |unexpected-success
-                  fn (error) error
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |set-removal-distinguishes-empty-and-invalid)
-              :code $ quote $ let
-                  verify $ fn (value)
-                    hint-fn $ Fn Dynamic $ -> Unit
-                    assert= |Expected-set-for-set-0 $ try
-                      do
-                        updater
-                          {} $ :set-0 value
-                          :: :set-0-rm
-                        raise |unexpected-success
-                      fn (error) error
-                verify nil
-                verify false
-                verify 0
-                verify |
-                assert= |Expected-set-for-set-0 $ try
-                  do
-                    updater ({}) (:: :set-0-rm)
-                    raise |unexpected-success
-                  fn (error) error
-                assert |empty-set-stays-empty $ &=
-                  {} $ :set-0 $ #{}
-                  updater
-                    {} $ :set-0 $ #{}
-                    :: :set-0-rm
-                assert |nil-element-is-present $ &=
-                  {} $ :set-0 $ #{}
-                  updater
-                    {} $ :set-0 $ #{} nil
-                    :: :set-0-rm
-                assert |false-element-is-present $ &=
-                  {} $ :set-0 $ #{}
-                  updater
-                    {} $ :set-0 $ #{} false
-                    :: :set-0-rm
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |preserves-heterogeneous-value-cursor)
-              :code $ quote $ let
-                  key $ [] 1 2
-                  next $ updater
-                    {} $ :states $ {}
-                    recollect.app.updater/Op :states ([] :value false key) :expanded
-                assert= (Result :ok :expanded)
-                  get-in next $ [] :states :value false key :data
-              :tags $ #{} :unit
+          :schema $ quote $ Fn DemoStore Op (-> DemoStore)
+          :tests $ [] $ %{} 'TestEntry (:name |updates-closed-demo-store-fields)
+            :code $ quote $ let
+                s0 $ initial-store
+                s1 $ updater s0 $ Op :lit-0 42
+                s2 $ updater s1 $ Op :map-0 9
+                s3 $ updater s2 $ Op :vec-0 3
+                s4 $ updater s3 $ Op :date
+              assert= 42 $ :lit-0 s4
+              assert= (Some 9)
+                get (:map-0 s4) :y
+              assert= ([] 1 2 3) (:vec-0 s4)
+              assert= 2 $ :month s4
+            :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.app.updater
-          :require $ respo.cursor :refer $ update-states
-    'recollect.bench $ %{} 'FileEntry
-      :defs $ {}
-        'bench! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn bench! () (run-bench!)
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi)
-        'bench-fn $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn bench-fn (label n f)
-            let
-                t0 $ monotonic-time-ms
-                _ $ reduce (range n) &unit $ fn (acc i) (f) &unit
-                t1 $ monotonic-time-ms
-                elapsed $ - t1 t0
-                per-iter $ / elapsed n
-              println $ str label "|: " n "|x => " elapsed "|ms total, " per-iter |ms/iter
-            , &unit
-          :examples $ []
-          :schema $ quote $ Fn String Number
-            Fn $ -> R
-            -> Unit
-            :generics R
-            :features :io :js-ffi
-        'print-sep $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn print-sep () (println "|─────────────────────────────────────────")
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi)
-        'run-bench! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn run-bench! ()
-            let
-                fixture-dir |/Users/chenyong/repo/cumulo/recollect.mbt/bench/fixtures
-                _ $ println $ str "|Loading fixtures from " fixture-dir |...
-                base $ json-parse $ read-file (str fixture-dir |/state_base.json)
-                single-msg $ json-parse $ read-file (str fixture-dir |/state_single_msg.json)
-                bulk-status $ json-parse $ read-file (str fixture-dir |/state_bulk_status.json)
-                new-thread $ json-parse $ read-file (str fixture-dir |/state_new_thread.json)
-                reorder $ json-parse $ read-file (str fixture-dir |/state_reorder.json)
-                _ $ println "|All fixtures loaded"
-                _ $ print-sep
-                opts $ {} $ :key :id
-                diff-s $ diff-twig base single-msg opts
-                diff-b $ diff-twig base bulk-status opts
-                diff-t $ diff-twig base new-thread opts
-                diff-r $ diff-twig base reorder opts
-                _ $ println "|Pre-computed patch sizes:"
-                _ $ println $ str "|  single_msg  patch ops: " (.len diff-s)
-                _ $ println $ str "|  bulk_status patch ops: " (.len diff-b)
-                _ $ println $ str "|  new_thread  patch ops: " (.len diff-t)
-                _ $ println $ str "|  reorder     patch ops: " (.len diff-r)
-                _ $ print-sep
-                iters-diff 10
-                _ $ println $ str "|=== diff-twig (" iters-diff "|x each) ==="
-                _ $ bench-fn "|single_msg  diff" iters-diff $ fn () (diff-twig base single-msg opts)
-                _ $ bench-fn "|bulk_status diff" iters-diff $ fn () (diff-twig base bulk-status opts)
-                _ $ bench-fn "|new_thread  diff" iters-diff $ fn () (diff-twig base new-thread opts)
-                _ $ bench-fn "|reorder     diff" iters-diff $ fn () (diff-twig base reorder opts)
-                _ $ print-sep
-                iters-patch 30
-                _ $ println $ str "|=== patch-twig (" iters-patch "|x each) ==="
-                _ $ bench-fn "|single_msg  patch" iters-patch $ fn () (patch-twig base diff-s)
-                _ $ bench-fn "|bulk_status patch" iters-patch $ fn () (patch-twig base diff-b)
-                _ $ bench-fn "|new_thread  patch" iters-patch $ fn () (patch-twig base diff-t)
-                _ $ bench-fn "|reorder     patch" iters-patch $ fn () (patch-twig base diff-r)
-                _ $ print-sep
-                iters-rt 5
-                _ $ println $ str "|=== diff+patch round-trip (" iters-rt "|x each) ==="
-                _ $ bench-fn "|single_msg  rt" iters-rt $ fn ()
-                  patch-twig base $ diff-twig base single-msg opts
-                _ $ bench-fn "|bulk_status rt" iters-rt $ fn ()
-                  patch-twig base $ diff-twig base bulk-status opts
-                _ $ bench-fn "|new_thread  rt" iters-rt $ fn ()
-                  patch-twig base $ diff-twig base new-thread opts
-                _ $ bench-fn "|reorder     rt" iters-rt $ fn ()
-                  patch-twig base $ diff-twig base reorder opts
-                _ $ print-sep
-              println |Done.
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.bench
-          :require
-            recollect.diff :refer $ diff-twig
-            recollect.patch :refer $ patch-twig
-    'recollect.diff $ %{} 'FileEntry
-      :defs $ {}
-        'DiffBudget $ %{} 'CodeEntry
-          :doc "|Deterministic traversal limits. none means unlimited for that dimension."
-          :code $ quote $ defstruct DiffBudget
-            :max-visited $ Option Number
-            :max-emitted $ Option Number
-          :examples $ []
-          :schema $ quote StructDef
-        'DiffBudgetReason $ %{} 'CodeEntry
-          :doc "|The first deterministic work dimension that exceeded its configured maximum."
-          :code $ quote $ defenum DiffBudgetReason (:visited-nodes) (:emitted-ops)
-          :examples $ []
-          :schema $ quote EnumDef
-        'DiffOutcome $ %{} 'CodeEntry
-          :doc "|Atomic result of a bounded diff. BudgetExceeded never carries a partial patch batch."
-          :code $ quote $ defenum DiffOutcome
-            :complete (List recollect.schema/change-op) recollect.diff/DiffStats
-            :budget-exceeded recollect.diff/DiffBudgetReason recollect.diff/DiffStats
-          :examples $ []
-          :schema $ quote EnumDef
-        'DiffStats $ %{} 'CodeEntry
-          :doc "|Work consumed by one isolated diff call. Emitted counts operation-construction units, including intermediate nodes later normalized into parent operations."
-          :code $ quote $ defstruct DiffStats (:visited-nodes Number) (:emitted-ops Number)
-          :examples $ []
-          :schema $ quote StructDef
-        'DiffWorkState $ %{} 'CodeEntry
-          :doc "|Per-call internal mutable counter state; never escapes the bounded entry."
-          :code $ quote $ defstruct DiffWorkState (:budget recollect.diff/DiffBudget) (:stats recollect.diff/DiffStats)
-            :exceeded $ Option recollect.diff/DiffBudgetReason
-          :examples $ []
-          :schema $ quote StructDef
-        'by-key $ %{} 'CodeEntry
-          :doc "|Compare two key-value pairs by their keys. Used for sorting map entries."
-          :code $ quote $ defn by-key (x y)
-            if
-              and (enum? x) (enum? y)
-              &compare (&enum:nth x 0) (&enum:nth y 0)
-              raise "|by-key expects two Enum entries"
-          :examples $ [] $ quote
-            by-key (:: :a 1) (:: :b 2)
-          :schema $ quote $ Fn Left Right (-> Number) (:generics Left Right) (:open :reflect)
-          :tests $ [] $ %{} 'TestEntry (:name |compares-enum-keys)
-            :code $ quote $ do
-              assert= -1 $ by-key (:: :a 1) (:: :b 2)
-              assert= 0 $ by-key (:: :a 1) (:: :a 2)
-              assert= (&compare :visited-nodes :index)
-                by-key (DiffBudgetReason :visited-nodes) (recollect.patch/PatchPathSegment :index 0)
-              assert= "|by-key expects two Enum entries" $ try
-                by-key (:: :a 1) ({})
-                fn (error) error
-              assert= "|by-key expects two Enum entries" $ try
-                by-key ({}) (:: :a 1)
-                fn (error) error
-        'consume-emitted! $ %{} 'CodeEntry
-          :doc "|Consume one emitted-operation unit or record the first exceeded reason."
-          :code $ quote $ defn consume-emitted! (state)
-            let
-                current $ deref state
-              match (:exceeded current)
-                (:some _) false
-                (:none)
-                  let
-                      stats $ :stats current
-                      next-count $ inc $ :emitted-ops stats
-                      allowed? $ match
-                        :max-emitted $ :budget current
-                        (:none) true
-                        (:some limit) (&<= next-count limit)
-                    if allowed?
-                      do
-                        reset! state $ struct-with current $ :stats
-                          struct-with stats $ :emitted-ops next-count
-                        , true
-                      do
-                        reset! state $ struct-with current $ :exceeded
-                          Some $ DiffBudgetReason :emitted-ops
-                        , false
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (-> Bool) (:features :state)
-        'consume-visited! $ %{} 'CodeEntry
-          :doc "|Consume one visited-node unit or record the first exceeded reason."
-          :code $ quote $ defn consume-visited! (state)
-            let
-                current $ deref state
-              match (:exceeded current)
-                (:some _) false
-                (:none)
-                  let
-                      stats $ :stats current
-                      next-count $ inc $ :visited-nodes stats
-                      allowed? $ match
-                        :max-visited $ :budget current
-                        (:none) true
-                        (:some limit) (&<= next-count limit)
-                    if allowed?
-                      do
-                        reset! state $ struct-with current $ :stats
-                          struct-with stats $ :visited-nodes next-count
-                        , true
-                      do
-                        reset! state $ struct-with current $ :exceeded
-                          Some $ DiffBudgetReason :visited-nodes
-                        , false
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (-> Bool) (:features :state)
-        'diff-map $ %{} 'CodeEntry
-          :doc "|Internal function to compute diff between two maps. Collects :map-splice operations for removed and added entries."
-          :code $ quote $ defn diff-map (a b options)
-            let
-                id-k $ get options :key
-                ka $ match id-k
-                  (:some k) (get a k)
-                  (:none) (get a nil)
-                kb $ match id-k
-                  (:some k) (get b k)
-                  (:none) (get b nil)
-              if
-                match ka
-                  (:some va)
-                    and
-                      not $ identical? va nil
-                      not $ &= ka kb
-                  (:none) false
-                [] $ schema/change-op :replace b
-                let
-                    triple $ &map:diff-triple a b
-                    drop-keys $ &list:nth triple 0
-                    new-diff $ &list:nth triple 1
-                    common-triples $ &list:nth triple 2
-                    splice-changes $ map-splice-changes drop-keys new-diff
-                    init-acc splice-changes
-                  diff-map-step init-acc common-triples options
-          :examples $ []
-          :schema $ quote $ Fn (Map Dynamic A) (Map Dynamic B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-        'diff-map-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware map diff.")
-          :code $ quote $ defn diff-map-budgeted (state a b options)
-            let
-                id-k $ get options :key
-                ka $ match id-k
-                  (:some k) (get a k)
-                  (:none) (get a nil)
-                kb $ match id-k
-                  (:some k) (get b k)
-                  (:none) (get b nil)
-              if
-                match ka
-                  (:some va)
-                    and
-                      not $ identical? va nil
-                      not $ &= ka kb
-                  (:none) false
-                emit-change state $ schema/change-op :replace b
-                let
-                    triple $ &map:diff-triple a b
-                    drop-keys $ &list:nth triple 0
-                    new-diff $ &list:nth triple 1
-                    common-triples $ &list:nth triple 2
-                    splice-changes $ &let
-                      changes $ map-splice-changes drop-keys new-diff
-                      if (empty? changes) changes $ emit-change state $ .unwrap (.get changes 0)
-                    init-acc splice-changes
-                  if (diff-state-exceeded? state) init-acc $ diff-map-step-budgeted state init-acc common-triples options
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (Map Dynamic A) (Map Dynamic B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
-        'diff-map-step $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn diff-map-step (acc triples options)
-            match (destruct-list triples)
-              (:none) acc
-              (:some triple rest-triples)
-                let[] (k va vb) triple $ if
-                  not $ &= va vb
-                  let
-                      child-changes $ diff-twig-iterate va vb options
-                      wrapped $ wrap-pick k child-changes
-                    diff-map-step (.concat acc wrapped) rest-triples options
-                  diff-map-step acc rest-triples options
-          :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op)
-            List $ Tuple K V W
-            Map Tag Tag
-            -> $ List recollect.schema/change-op
-            :generics K V W
-        'diff-map-step-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware iteration over common map values.")
-          :code $ quote $ defn diff-map-step-budgeted (state acc triples options)
-            if (diff-state-exceeded? state) acc $ match (destruct-list triples)
-              (:none) acc
-              (:some triple rest-triples)
-                let[] (k va vb) triple $ if
-                  not $ &= va vb
-                  let
-                      child-changes $ diff-twig-iterate-budgeted state va vb options
-                    if (diff-state-exceeded? state) acc $ let
-                        wrapped $ wrap-pick-budgeted state k child-changes
-                      diff-map-step-budgeted state (.concat acc wrapped) rest-triples options
-                  diff-map-step-budgeted state acc rest-triples options
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op)
-            List $ Tuple K V W
-            Map Tag Tag
-            -> $ List recollect.schema/change-op
-            :generics K V W
-            :features :state
-        'diff-record $ %{} 'CodeEntry
-          :doc "|Internal function to compute a diff between two structs. Only diffs structs with the same definition."
-          :code $ quote $ defn diff-record (a b options)
-            if (identical? a b) ([])
-              if (&struct:matches? a b)
-                diff-record-step (empty-changes) 0
-                  map
-                    range $ &struct:count a
-                    fn (index) (&struct:field-tag a index)
-                  &struct:to-map a
-                  &struct:to-map b
-                  , options
-                [] $ schema/change-op :replace b
-          :examples $ []
-          :schema $ quote $ Fn AnyStruct AnyStruct (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :open :reflect
-          :tests $ [] $ %{} 'TestEntry (:name |preserves-field-order-and-replacement)
-            :code $ quote $ let
-                before $ DiffStats :visited-nodes 1 :emitted-ops 2
-                after $ DiffStats :visited-nodes 3 :emitted-ops 4
-                other $ DiffBudget :max-visited None :max-emitted None
-                expected $ [] (schema/change-op :assoc :emitted-ops 4) (schema/change-op :assoc :visited-nodes 3)
-                budget $ unlimited-diff-budget &unit
-                limited $ DiffBudget :max-visited (Some 2) :max-emitted None
-                replacement $ [] $ schema/change-op :replace other
-              assert= expected $ diff-record before after $ {}
-              assert= expected $ diff-record-budgeted (new-diff-state budget) before after $ {}
-              assert= replacement $ diff-record before other $ {}
-              assert= replacement $ diff-record-budgeted (new-diff-state budget) before other $ {}
-              assert=
-                DiffOutcome :budget-exceeded (DiffBudgetReason :visited-nodes) (DiffStats :visited-nodes 2 :emitted-ops 2)
-                diff-twig-budgeted before after ({}) limited
-            :tags $ #{} :unit
-        'diff-record-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware struct diff.")
-          :code $ quote $ defn diff-record-budgeted (state a b options)
-            if (identical? a b) ([])
-              if (&struct:matches? a b)
-                diff-record-step-budgeted state (empty-changes) 0
-                  map
-                    range $ &struct:count a
-                    fn (index) (&struct:field-tag a index)
-                  &struct:to-map a
-                  &struct:to-map b
-                  , options
-                emit-change state $ schema/change-op :replace b
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) AnyStruct AnyStruct (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :features :state
-            :open :reflect
-        'diff-record-step $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn diff-record-step (acc idx field-tags a b options)
-            if
-              &>= idx $ .len field-tags
-              , acc $ let
-                  k $ &list:nth field-tags idx
-                  va $ .unwrap $ get a k
-                  vb $ .unwrap $ get b k
-                if (identical? va vb)
-                  diff-record-step acc (&+ idx 1) field-tags a b options
-                  let
-                      child-changes $ diff-twig-iterate va vb options
-                      wrapped $ wrap-pick k child-changes
-                    diff-record-step (.concat acc wrapped) (&+ idx 1) field-tags a b options
-          :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) Number (List Tag) (Map Tag A) (Map Tag B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-        'diff-record-step-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware iteration over struct fields.")
-          :code $ quote $ defn diff-record-step-budgeted (state acc idx field-tags a b options)
-            if
-              or (diff-state-exceeded? state)
-                &>= idx $ .len field-tags
-              , acc $ let
-                  k $ &list:nth field-tags idx
-                  va $ .unwrap $ get a k
-                  vb $ .unwrap $ get b k
-                if (identical? va vb)
-                  diff-record-step-budgeted state acc (&+ idx 1) field-tags a b options
-                  let
-                      child-changes $ diff-twig-iterate-budgeted state va vb options
-                    if (diff-state-exceeded? state) acc $ let
-                        wrapped $ wrap-pick-budgeted state k child-changes
-                      diff-record-step-budgeted state (.concat acc wrapped) (&+ idx 1) field-tags a b options
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op) Number (List Tag) (Map Tag A) (Map Tag B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
-        'diff-set $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn diff-set (a b)
-            let
-                added $ set-difference-dynamic b a
-                removed $ set-difference-dynamic a b
-              [] $ schema/change-op :set-splice removed added
-          :examples $ []
-          :schema $ quote $ Fn (Set A) (Set B)
-            -> $ List recollect.schema/change-op
-            :generics A B
-        'diff-set-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware set diff.")
-          :code $ quote $ defn diff-set-budgeted (state a b)
-            let
-                added $ set-difference-dynamic b a
-                removed $ set-difference-dynamic a b
-              emit-change state $ schema/change-op :set-splice removed added
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (Set A) (Set B)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
-        'diff-state-exceeded? $ %{} 'CodeEntry
-          :doc "|Return whether this invocation has exhausted either budget."
-          :code $ quote $ defn diff-state-exceeded? (state)
-            match
-              :exceeded $ deref state
-              (:some _) true
-              (:none) false
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (-> Bool) (:features :state)
-        'diff-tuple $ %{} 'CodeEntry
-          :doc "|Diff two enums. Replace the value when the definition, variant tag, or arity differs. Otherwise diff the payload elements."
-          :code $ quote $ defn diff-tuple (a b options)
-            if
-              or
-                not $ = (enum-definition a) (enum-definition b)
-                not $ &= (&enum:nth a 0) (&enum:nth b 0)
-                not $ &= (&enum:count a) (&enum:count b)
-              [] $ schema/change-op :replace b
-              let
-                  max-idx $ dec $ &enum:count a
-                diff-tuple-step (empty-changes) 1 max-idx (&enum:params a) (&enum:params b) options
-          :examples $ []
-          :schema $ quote $ Fn AnyEnum AnyEnum (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :open :reflect
-          :tests $ [] $ %{} 'TestEntry (:name |preserves-nominal-enum-identity)
-            :code $ quote $ let
-                named $ recollect.patch/PatchPathSegment :index 1
-                anonymous $ :: :index 1
-                enum-identity $ fn (value)
-                  hint-fn $ Fn Dynamic
-                    -> $ Option EnumDef
-                    :open :reflect
-                  if (enum? value) (enum-definition value) (raise |Expected-enum-after-patch)
-                opts $ {}
-                budget $ unlimited-diff-budget &unit
-                expected $ [] $ schema/change-op :replace named
-                forward $ diff-twig anonymous named opts
-                backward $ diff-twig named anonymous opts
-              assert= expected forward
-              assert=
-                [] $ schema/change-op :replace anonymous
-                , backward
-              assert= (enum-definition named)
-                enum-identity $ recollect.patch/patch-twig anonymous forward
-              assert= (enum-definition anonymous)
-                enum-identity $ recollect.patch/patch-twig named backward
-              match (diff-twig-budgeted anonymous named opts budget)
-                (:complete changes _) (assert= expected changes)
-                _ $ raise |Expected-a-complete-diff
-            :tags $ #{} :unit
-        'diff-tuple-budgeted $ %{} 'CodeEntry
-          :doc "|Budget-aware enum diff with the same definition, variant tag, and arity checks as diff-tuple."
-          :code $ quote $ defn diff-tuple-budgeted (state a b options)
-            if
-              or
-                not $ = (enum-definition a) (enum-definition b)
-                not $ &= (&enum:nth a 0) (&enum:nth b 0)
-                not $ &= (&enum:count a) (&enum:count b)
-              emit-change state $ schema/change-op :replace b
-              let
-                  max-idx $ dec $ &enum:count a
-                diff-tuple-step-budgeted state (empty-changes) 1 max-idx (&enum:params a) (&enum:params b) options
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) AnyEnum AnyEnum (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :features :state
-            :open :reflect
-        'diff-tuple-step $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn diff-tuple-step (acc idx max-idx a b options)
-            if (&> idx max-idx) acc $ let
-                child-changes $ diff-twig-iterate
-                  &list:nth a $ dec idx
-                  &list:nth b $ dec idx
-                  , options
-                wrapped $ wrap-pick idx child-changes
-              diff-tuple-step (.concat acc wrapped) (&+ idx 1) max-idx a b options
-          :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) Number Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-        'diff-tuple-step-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware iteration over enum payloads.")
-          :code $ quote $ defn diff-tuple-step-budgeted (state acc idx max-idx a b options)
-            if
-              or (diff-state-exceeded? state) (&> idx max-idx)
-              , acc $ let
-                  child-changes $ diff-twig-iterate-budgeted state
-                    &list:nth a $ dec idx
-                    &list:nth b $ dec idx
-                    , options
-                if (diff-state-exceeded? state) acc $ let
-                    wrapped $ wrap-pick-budgeted state idx child-changes
-                  diff-tuple-step-budgeted state (.concat acc wrapped) (&+ idx 1) max-idx a b options
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op) Number Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
-        'diff-twig $ %{} 'CodeEntry
-          :doc "|计算旧、新数据树的 change-op 列表，第三个参数是必需的 options Map。需要受检应用或更新 Struct 字段时使用 try-patch-twig；旧 patch-twig 返回数据而非 PatchResult，且不支持 Struct 字段更新。网络数据先经 decode-changes 校验操作，再在 wire tree 应用补丁并完整解码应用类型。"
-          :code $ quote $ defn diff-twig (a b options)
-            if (identical? a b) ([]) (diff-twig-iterate a b options)
-          :examples $ []
-            quote $ diff-twig
-              {} $ :a 1
-              {} $ :a 2
-              {}
-            quote $ diff-twig
-              {} $ :items $ [] 1 2 3
-              {} $ :items $ [] 1 2 4
-              {} $ :key :id
-          :schema $ quote $ Fn A B (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-          :tests $ []
-            %{} 'TestEntry (:name |reports-map-and-set-operations)
-              :code $ quote $ do
-                let
-                    old $ {} (:id 1) (:data 1)
-                    updated $ {} (:id 2) (:data 1)
-                  assert |changed-key-replaces-map $ =
-                    [] $ schema/change-op :replace updated
-                    diff-twig old updated $ {} $ :key :id
-                let
-                    old $ {} (:id 1) (:data 1)
-                    updated $ {} (:id 1) (:data 2)
-                  assert |same-key-updates-field $ =
-                    [] $ schema/change-op :assoc :data 2
-                    diff-twig old updated $ {} $ :key :id
-                let
-                    old $ {} $ :a
-                      {} $ :b 1
-                    updated $ {} $ :a
-                      {} $ :c 2
-                  assert |nested-map-splice-has-removed-and-added-values $ =
-                    [] $ schema/change-op :update :a $ schema/change-op :map-splice (#{} :b)
-                      {} $ :c 2
-                    diff-twig old updated $ {} $ :key :id
-                let
-                    old $ {} $ :a (#{} 1 2 3)
-                    updated $ {} $ :a (#{} 2 3 4)
-                  assert |set-splice-reports-removed-and-added-members $ =
-                    [] $ schema/change-op :update :a $ schema/change-op :set-splice (#{} 1) (#{} 4)
-                    diff-twig old updated $ {} $ :key :id
-                assert |equal-sets-have-no-diff $ &= ([])
-                  diff-twig
-                    {} $ :a $ #{} 1 2 3
-                    {} $ :a $ #{} 1 2 3
-                    {} $ :key :id
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |reports-list-and-tuple-operations)
-              :code $ quote $ do
-                let
-                    old $ {} $ :a ([] 1 2 3 4)
-                    updated $ {} $ :a ([] 1 6 7 8)
-                  assert |list-items-are-picked-and-updated $ =
-                    [] $ schema/change-op :pick :a $ [] (schema/change-op :assoc 1 6) (schema/change-op :assoc 2 7) (schema/change-op :assoc 3 8)
-                    diff-twig old updated $ {} $ :key :id
-                assert |different-tuple-tag-replaces-value $ =
-                  [] $ schema/change-op :replace $ :: :b 2 3 4
-                  diff-twig (:: :a 1 2) (:: :b 2 3 4) ({})
-                assert |tuple-position-update-is-associative $ =
-                  [] $ schema/change-op :assoc 2 3
-                  diff-twig (:: :a 1 2) (:: :a 1 3) ({})
-                assert |nested-tuple-value-keeps-update-path $ =
-                  [] $ schema/change-op :update 2 $ schema/change-op :assoc :a 2
-                  diff-twig
-                    :: :a 1 $ {} $ :a 1
-                    :: :a 1 $ {} $ :a 2
-                    {}
-                assert |identical-tuple-has-no-diff $ &= ([])
-                  diff-twig (:: :a 1 2) (:: :a 1 2) ({})
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |preserves-identical-literals-and-functions)
-              :code $ quote $ do
-                assert |same-tag-has-no-diff $ &= ([])
-                  diff-twig :x :x $ {}
-                let
-                    A $ defn twig-a0 (f) (f)
-                    B $ defn twig-b0 (f) (f)
-                    fx $ fn () |x
-                  assert |different-function-definitions-with-same-result-have-no-diff $ &= ([])
-                    diff-twig (A fx) (B fx)
-                      {} $ :key :id
-                let
-                    old $ schema/change-op :assoc :name |Lily
-                    updated $ schema/change-op :assoc :name |Lucy
-                  assert |enum-records-are-compared-structurally $ not $ empty?
-                    diff-twig old updated $ {}
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |reports-record-field-updates)
-              :code $ quote $ let
-                  old $ recollect.test.fixture/Person :name |Lily :age 10
-                  updated $ recollect.test.fixture/Person :name |Lucy :age 11
-                assert |record-fields-are-updated-in-stable-order $ =
-                  [] (schema/change-op :assoc :age 11) (schema/change-op :assoc :name |Lucy)
-                  diff-twig old updated $ {}
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |absent-key-preserves-nil-key-identity)
-              :code $ quote $ let
-                  verify $ fn (identity-value)
-                    hint-fn $ Fn Dynamic $ -> Unit
-                    let
-                        old $ {} (nil identity-value) (:x 1)
-                        updated $ {} (nil 2) (:x 1)
-                      assert=
-                        [] $ schema/change-op :replace updated
-                        diff-twig old updated $ {}
-                    , &unit
-                verify 1
-                verify false
-                verify 0
-                verify |
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |configured-and-empty-identities-do-not-replace)
-              :code $ quote $ let
-                  old $ {} (nil 1) (:x 1)
-                  updated $ {} (nil 2) (:x 1)
-                assert=
-                  [] $ schema/change-op :assoc nil 2
-                  diff-twig old updated $ {} $ :key :id
-                assert=
-                  [] $ schema/change-op :assoc nil 2
-                  diff-twig
-                    {} (nil nil) (:x 1)
-                    , updated $ {}
-                assert= ([])
-                  diff-twig
-                    {} $ :x 1
-                    {} $ :x 1
-                    {}
-                assert= ([])
-                  diff-twig old old $ {}
-              :tags $ #{} :unit
-        'diff-twig-budgeted $ %{} 'CodeEntry
-          :doc "|Compute an atomic bounded diff outcome with deterministic work statistics."
-          :code $ quote $ defn diff-twig-budgeted (a b options budget)
-            let
-                state $ new-diff-state budget
-                changes $ diff-twig-iterate-budgeted state a b options
-                final-state $ deref state
-                stats $ :stats final-state
-              match (:exceeded final-state)
-                (:some reason) (DiffOutcome :budget-exceeded reason stats)
-                (:none) (DiffOutcome :complete changes stats)
-          :examples $ []
-          :schema $ quote $ Fn A B (Map Tag Tag) DiffBudget (-> DiffOutcome) (:generics A B) (:features :state)
-          :tests $ []
-            %{} 'TestEntry (:name |zero-and-one-visited-limits)
-              :code $ quote $ do
-                let
-                    zero-budget $ DiffBudget :max-visited (Some 0) :max-emitted None
-                    outcome $ diff-twig-budgeted 1 1 ({}) zero-budget
-                  match outcome
-                    (:budget-exceeded reason stats)
-                      do
-                        assert |zero-budget-reports-visited-limit $ &= reason $ DiffBudgetReason :visited-nodes
-                        assert |zero-budget-consumes-no-visited-node $ &= 0 $ :visited-nodes stats
-                        assert |zero-budget-emits-no-operation $ &= 0 $ :emitted-ops stats
-                    _ $ assert |zero-budget-must-exceed false
-                let
-                    one-budget $ DiffBudget :max-visited (Some 1) :max-emitted $ Some 0
-                    outcome $ diff-twig-budgeted 1 1 ({}) one-budget
-                  match outcome
-                    (:complete changes stats)
-                      do
-                        assert |identical-value-has-empty-diff $ empty? changes
-                        assert |one-budget-visits-root $ &= 1 $ :visited-nodes stats
-                        assert |identical-value-emits-no-operation $ &= 0 $ :emitted-ops stats
-                    _ $ assert |one-budget-must-complete false
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |exact-emitted-limit-and-atomic-overflow)
-              :code $ quote $ do
-                let
-                    exact-budget $ DiffBudget :max-visited (Some 1) :max-emitted $ Some 1
-                    outcome $ diff-twig-budgeted 1 2 ({}) exact-budget
-                  match outcome
-                    (:complete changes stats)
-                      do
-                        assert |exact-emitted-limit-keeps-change $ =
-                          [] $ schema/change-op :replace 2
-                          , changes
-                        assert |exact-emitted-limit-counts-one $ &= 1 $ :emitted-ops stats
-                    _ $ assert |exact-emitted-limit-must-complete false
-                let
-                    zero-emitted $ DiffBudget :max-visited (Some 1) :max-emitted $ Some 0
-                    outcome $ diff-twig-budgeted 1 2 ({}) zero-emitted
-                  match outcome
-                    (:budget-exceeded reason stats)
-                      do
-                        assert |emitted-overflow-reports-reason $ &= reason $ DiffBudgetReason :emitted-ops
-                        assert |overflow-retains-consumed-visit $ &= 1 $ :visited-nodes stats
-                        assert |overflow-publishes-no-emitted-op $ &= 0 $ :emitted-ops stats
-                    _ $ assert |zero-emitted-budget-must-exceed false
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |low-op-high-visited-and-exact-bound)
-              :code $ quote $ do
-                let
-                    limited $ DiffBudget :max-visited (Some 3) :max-emitted None
-                    outcome $ diff-twig-budgeted ([] 1 2 3) ([] 1 2 4) ({}) limited
-                  match outcome
-                    (:budget-exceeded reason stats)
-                      do
-                        assert |visited-limit-wins-before-late-change $ &= reason $ DiffBudgetReason :visited-nodes
-                        assert |visited-limit-stops-at-bound $ &= 3 $ :visited-nodes stats
-                        assert |late-change-was-not-emitted $ &= 0 $ :emitted-ops stats
-                    _ $ assert |low-op-high-visited-must-exceed false
-                let
-                    exact $ DiffBudget :max-visited (Some 4) :max-emitted $ Some 2
-                    outcome $ diff-twig-budgeted ([] 1 2 3) ([] 1 2 4) ({}) exact
-                  match outcome
-                    (:complete changes stats)
-                      do
-                        assert |exact-list-bound-visits-four $ &= 4 $ :visited-nodes stats
-                        assert |nested-operation-tree-counts-two $ &= 2 $ :emitted-ops stats
-                        assert |bounded-list-roundtrip $ =
-                          [] $ schema/change-op :assoc 2 4
-                          , changes
-                    _ $ assert |exact-list-bound-must-complete false
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |unlimited-equivalence-and-call-isolation)
-              :code $ quote $ do
-                let
-                    old $ {}
-                      :account $ {} (:name |Ada)
-                        :roles $ #{} :reader
-                      :items $ [] 1 2 3
-                    updated $ {}
-                      :account $ {} (:name |Grace)
-                        :roles $ #{} :reader :writer
-                      :items $ [] 1 4 3 5
-                    options $ {}
-                    expected $ diff-twig old updated options
-                    outcome $ diff-twig-budgeted old updated options $ unlimited-diff-budget &unit
-                  match outcome
-                    (:complete changes stats)
-                      do
-                        assert |unlimited-budget-matches-legacy $ &= expected changes
-                        assert |unlimited-budget-records-work $ &> (:visited-nodes stats) 0
-                    _ $ assert |unlimited-budget-must-complete false
-                let
-                    old $ :: :sample |before 2
-                    updated $ :: :sample |after 3
-                    outcome $ diff-twig-budgeted old updated ({}) (unlimited-diff-budget &unit)
-                  match outcome
-                    (:complete changes _)
-                      assert= changes $ [] (schema/change-op :assoc 1 |after) (schema/change-op :assoc 2 3)
-                    _ $ assert |enum-payload-budget-must-complete false
-                let
-                    blocked $ DiffBudget :max-visited (Some 0) :max-emitted None
-                    first-outcome $ diff-twig-budgeted 1 2 ({}) blocked
-                    second-outcome $ diff-twig-budgeted 1 2 ({}) (unlimited-diff-budget &unit)
-                  match first-outcome
-                    (:budget-exceeded _ _) &unit
-                    _ $ assert |first-call-must-exceed false
-                  match second-outcome
-                    (:complete changes _)
-                      assert |later-call-has-isolated-state $ =
-                        [] $ schema/change-op :replace 2
-                        , changes
-                    _ $ assert |second-call-must-complete false
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |deep-path-and-full-replacement)
-              :code $ quote $ do
-                let
-                    budget $ DiffBudget :max-visited (Some 1) :max-emitted $ Some 1
-                    outcome $ diff-twig-budgeted ([] 1 2)
-                      {} $ :replaced true
-                      {}
-                      , budget
-                  match outcome
-                    (:complete changes stats)
-                      do
-                        assert |full-type-replacement-is-one-op $ =
-                          [] $ schema/change-op :replace $ {} (:replaced true)
-                          , changes
-                        assert |full-type-replacement-visits-root-only $ &= 1 $ :visited-nodes stats
-                    _ $ assert |full-replacement-must-complete false
-                let
-                    old $ {} $ :a
-                      {} $ :b $ {} (:c 1)
-                    updated $ {} $ :a
-                      {} $ :b $ {} (:c 2)
-                    outcome $ diff-twig-budgeted old updated ({}) (unlimited-diff-budget &unit)
-                  match outcome
-                    (:complete changes stats)
-                      do
-                        assert |deep-path-matches-legacy $ =
-                          diff-twig old updated $ {}
-                          , changes
-                        assert |deep-path-visits-every-level $ &= 4 $ :visited-nodes stats
-                    _ $ assert |deep-path-must-complete false
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |nil-key-identity-replaces-at-root-budget)
-              :code $ quote $ let
-                  verify $ fn (identity-value)
-                    hint-fn $ Fn Dynamic $ -> Unit
-                    let
-                        old $ {} (nil identity-value) (:x 1)
-                        updated $ {} (nil 2) (:x 1)
-                        budget $ DiffBudget :max-visited (Some 1) :max-emitted $ Some 1
-                      match
-                        diff-twig-budgeted old updated ({}) budget
-                        (:complete changes stats)
-                          do
-                            assert=
-                              [] $ schema/change-op :replace updated
-                              , changes
-                            assert= 1 $ :visited-nodes stats
-                            assert= 1 $ :emitted-ops stats
-                        _ $ assert |nil-key-identity-must-complete-at-root false
-                      match
-                        diff-twig-budgeted old updated ({}) (unlimited-diff-budget &unit)
-                        (:complete changes _)
-                          assert=
-                            diff-twig old updated $ {}
-                            , changes
-                        _ $ assert |unlimited-nil-key-identity-must-complete false
-                    , &unit
-                verify 1
-                verify false
-                verify 0
-                verify |
-              :tags $ #{} :unit
-        'diff-twig-iterate $ %{} 'CodeEntry
-          :doc "|Internal recursive iterator for diff computation. Dispatches to appropriate diff function based on data type."
-          :code $ quote $ defn diff-twig-iterate (a b options)
-            if (identical? a b) ([])
-              if
-                not $ &= (type-of a) (type-of b)
-                [] $ schema/change-op :replace b
-                cond
-                    literal? b
-                    [] $ schema/change-op :replace b
-                  (set? b)
-                    if (set? a) (diff-set a b)
-                      [] $ schema/change-op :replace b
-                  (enum? b)
-                    if (enum? a) (diff-tuple a b options)
-                      [] $ schema/change-op :replace b
-                  (map? b)
-                    if (map? a) (diff-map a b options)
-                      [] $ schema/change-op :replace b
-                  (list? b)
-                    if (list? a)
-                      find-vector-changes (empty-changes) 0 a b options
-                      [] $ schema/change-op :replace b
-                  (struct? b)
-                    if (struct? a) (diff-record a b options)
-                      [] $ schema/change-op :replace b
-                  true $ []
-          :examples $ []
-          :schema $ quote $ Fn A B (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :open :reflect
-        'diff-twig-iterate-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware recursive value dispatcher.")
-          :code $ quote $ defn diff-twig-iterate-budgeted (state a b options)
-            if (consume-visited! state)
-              if (identical? a b) ([])
-                if
-                  not $ &= (type-of a) (type-of b)
-                  emit-change state $ schema/change-op :replace b
-                  cond
-                      literal? b
-                      emit-change state $ schema/change-op :replace b
-                    (set? b)
-                      if (set? a) (diff-set-budgeted state a b)
-                        emit-change state $ schema/change-op :replace b
-                    (enum? b)
-                      if (enum? a) (diff-tuple-budgeted state a b options)
-                        emit-change state $ schema/change-op :replace b
-                    (map? b)
-                      if (map? a) (diff-map-budgeted state a b options)
-                        emit-change state $ schema/change-op :replace b
-                    (list? b)
-                      if (list? a)
-                        find-vector-changes-budgeted state (empty-changes) 0 a b options
-                        emit-change state $ schema/change-op :replace b
-                    (struct? b)
-                      if (struct? a) (diff-record-budgeted state a b options)
-                        emit-change state $ schema/change-op :replace b
-                    true $ []
-              []
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) A B (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
-            :open :reflect
-        'emit-change $ %{} 'CodeEntry
-          :doc "|Return a singleton change list only when one emitted-operation unit is available."
-          :code $ quote $ defn emit-change (state change)
-            if (consume-emitted! state) ([] change) ([])
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) recollect.schema/change-op
-            -> $ List recollect.schema/change-op
-            :features :state
-        'empty-changes $ %{} 'CodeEntry (:doc "|类型化的空变更列表，作为差异累加器初值。")
-          :code $ quote $ defn empty-changes () ([])
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ List recollect.schema/change-op
-        'find-vector-changes $ %{} 'CodeEntry
-          :doc "|Internal function to find changes between two vectors. Recursively compares elements from the tail."
-          :code $ quote $ defn find-vector-changes (acc idx a-items b-items options)
-            cond
-                and (empty? a-items) (empty? b-items)
-                , acc
-              (empty? b-items)
-                .concat acc $ [] $ schema/change-op :vec-drop idx
-              (empty? a-items)
-                .concat acc $ [] $ schema/change-op :vec-append b-items
-              true $ let
-                  child-changes $ diff-twig-iterate
-                    .unwrap $ first a-items
-                    .unwrap $ first b-items
-                    , options
-                  wrapped $ wrap-pick idx child-changes
-                find-vector-changes (.concat acc wrapped) (&+ idx 1) (.rest a-items) (.rest b-items) options
-          :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-        'find-vector-changes-budgeted $ %{} 'CodeEntry (:doc "|Budget-aware list diff.")
-          :code $ quote $ defn find-vector-changes-budgeted (state acc idx a-items b-items options)
-            if (diff-state-exceeded? state) acc $ cond
-                and (empty? a-items) (empty? b-items)
-                , acc
-              (empty? b-items)
-                .concat acc $ emit-change state $ schema/change-op :vec-drop idx
-              (empty? a-items)
-                .concat acc $ emit-change state $ schema/change-op :vec-append b-items
-              true $ let
-                  child-changes $ diff-twig-iterate-budgeted state
-                    .unwrap $ first a-items
-                    .unwrap $ first b-items
-                    , options
-                if (diff-state-exceeded? state) acc $ let
-                    wrapped $ wrap-pick-budgeted state idx child-changes
-                  find-vector-changes-budgeted state (.concat acc wrapped) (&+ idx 1) (.rest a-items) (.rest b-items) options
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) (List recollect.schema/change-op) Number (List A) (List B) (Map Tag Tag)
-            -> $ List recollect.schema/change-op
-            :generics A B
-            :features :state
-        'fold-update $ %{} 'CodeEntry
-          :doc "|Internal helper to fold :update operations into :update-in for nested paths."
-          :code $ quote $ defn fold-update (k c0)
-            match c0
-              (:update k1 c1)
-                schema/change-op :update-in ([] k k1) c1
-              (:update-in ks c2)
-                schema/change-op :update-in (prepend ks k) c2
-              (:pick k1 cs)
-                schema/change-op :pick-in ([] k k1) cs
-              (:pick-in ks cs)
-                schema/change-op :pick-in (prepend ks k) cs
-              _ $ schema/change-op :update k c0
-          :examples $ []
-          :schema $ quote $ Fn K recollect.schema/change-op (-> recollect.schema/change-op) (:generics K)
-        'map-splice-changes $ %{} 'CodeEntry
-          :doc "|Internal: consume the typed Set/Map results of core &map:diff-triple and omit an empty splice."
-          :code $ quote $ defn map-splice-changes (drop-keys new-diff)
-            if
-              and (.empty? drop-keys) (.empty? new-diff)
-              []
-              [] $ schema/change-op :map-splice drop-keys new-diff
-          :examples $ []
-          :schema $ quote $ Fn (Set K) (Map K W)
-            -> $ List recollect.schema/change-op
-            :generics K W
-        'new-diff-state $ %{} 'CodeEntry
-          :doc "|Create isolated work counters for one diff invocation."
-          :code $ quote $ defn new-diff-state (budget)
-            ref $ DiffWorkState :budget budget :stats (DiffStats :visited-nodes 0 :emitted-ops 0) :exceeded None
-          :examples $ []
-          :schema $ quote $ Fn DiffBudget
-            -> $ Ref DiffWorkState
-        'set-difference-dynamic $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn set-difference-dynamic (a b) (&difference a b)
-          :examples $ []
-          :schema $ quote $ Fn (Set A) (Set B)
-            -> $ Set A
-            :generics A B
-          :tests $ [] $ %{} 'TestEntry (:name |different-element-types)
-            :code $ quote $ let
-                numbers $ assert-type (#{} 1 2) (Set Number)
-                strings $ assert-type (#{} |a |b) (Set String)
-                numeric-difference $ assert-type (set-difference-dynamic numbers strings) (Set Number)
-                string-difference $ assert-type (set-difference-dynamic strings numbers) (Set String)
-                forward $ [] $ schema/change-op :set-splice numbers strings
-                backward $ [] $ schema/change-op :set-splice strings numbers
-                budget $ unlimited-diff-budget &unit
-              assert= numbers numeric-difference
-              assert= strings string-difference
-              assert= forward $ diff-set numbers strings
-              assert= backward $ diff-set strings numbers
-              assert= forward $ diff-set-budgeted (new-diff-state budget) numbers strings
-              assert= backward $ diff-set-budgeted (new-diff-state budget) strings numbers
-        'set-difference-iter $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn set-difference-iter (xs a acc)
-            if (empty? xs) acc $ let
-                x $ .unwrap $ first xs
-              set-difference-iter (.rest xs) a $ if (.includes? a x) acc $ .append acc x
-          :examples $ []
-          :schema $ quote $ Fn (List T) (Set T) (List T)
-            -> $ List T
-            :generics T
-        'unlimited-diff-budget $ %{} 'CodeEntry
-          :doc "|Construct an unlimited budget for compatibility entry points."
-          :code $ quote $ defn unlimited-diff-budget (unit) (DiffBudget :max-visited None :max-emitted None)
-          :examples $ []
-          :schema $ quote $ Fn Unit (-> DiffBudget)
-        'wrap-pick $ %{} 'CodeEntry
-          :doc "|Internal helper to wrap multiple changes into a :pick operation for a specific key."
-          :code $ quote $ defn wrap-pick (k chunk)
-            let
-                size $ .len chunk
-              if (&> size 0)
-                if (&= size 1)
-                  let
-                      c0 $ .unwrap $ .get chunk 0
-                    match c0
-                      (:replace v)
-                        [] $ schema/change-op :assoc k v
-                      (:assoc k1 v)
-                        [] $ schema/change-op :update k c0
-                      _ $ [] $ fold-update k c0
-                  [] $ schema/change-op :pick k chunk
-                []
-          :examples $ []
-          :schema $ quote $ Fn K (List recollect.schema/change-op)
-            -> $ List recollect.schema/change-op
-            :generics K
-        'wrap-pick-budgeted $ %{} 'CodeEntry
-          :doc "|Wrap nested changes while accounting for the emitted wrapper operation."
-          :code $ quote $ defn wrap-pick-budgeted (state k chunk)
-            let
-                size $ .len chunk
-              if (&> size 0)
-                if (&= size 1)
-                  let
-                      c0 $ .unwrap $ .get chunk 0
-                    match c0
-                      (:replace v)
-                        emit-change state $ schema/change-op :assoc k v
-                      (:assoc k1 v)
-                        emit-change state $ schema/change-op :update k c0
-                      _ $ emit-change state $ fold-update k c0
-                  emit-change state $ schema/change-op :pick k chunk
-                []
-          :examples $ []
-          :schema $ quote $ Fn (Ref DiffWorkState) K (List recollect.schema/change-op)
-            -> $ List recollect.schema/change-op
-            :generics K
-            :features :state
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.diff
-          :require
-            recollect.util :refer $ literal? =seq compare-more
-            recollect.schema :as schema
+          :require $ recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag
     'recollect.edn-diff $ %{} 'FileEntry
       :defs $ {}
         'TwigChange $ %{} 'CodeEntry
@@ -1825,6 +420,11 @@
         'TwigKey $ %{} 'CodeEntry
           :doc "|Closed map key representation for recollect.edn-diff"
           :code $ quote $ defenum TwigKey (:tag String) (:string String) (:number Number)
+          :examples $ []
+          :schema $ quote EnumDef
+        'TwigPatchError $ %{} 'CodeEntry
+          :doc "|Structured closed patch error for try-patch-twig-val"
+          :code $ quote $ defenum TwigPatchError (:type-mismatch String String) (:missing-key recollect.edn-diff/TwigKey) (:invalid-index Number Number) (:invalid-drop Number Number)
           :examples $ []
           :schema $ quote EnumDef
         'TwigVal $ %{} 'CodeEntry
@@ -1979,6 +579,201 @@
               assert= 0 $ &list:count same
               assert= 3 $ &list:count changes
             :tags $ #{} :unit
+        'edn->twig-change $ %{} 'CodeEntry
+          :doc "|Decode a closed EdnValue wire node into a TwigChange"
+          :code $ quote $ defn edn->twig-change (node)
+            match node
+              (:list items)
+                let
+                    len $ &list:count items
+                  if (&< len 2)
+                    Result :err "|TwigChange requires at least a tag and 1 payload"
+                    match (&list:nth items 0)
+                      (:tag op-name)
+                        cond
+                            &= op-name |replace
+                            if (&= len 2)
+                              match
+                                edn->twig-val $ &list:nth items 1
+                                (:ok v)
+                                  Result :ok $ TwigChange :replace v
+                                (:err msg) (Result :err msg)
+                              Result :err "|replace op expects 1 payload"
+                          (&= op-name |assoc)
+                            if (&= len 3)
+                              match
+                                edn->twig-key $ &list:nth items 1
+                                (:err msg) (Result :err msg)
+                                (:ok k)
+                                  match
+                                    edn->twig-val $ &list:nth items 2
+                                    (:err msg) (Result :err msg)
+                                    (:ok v)
+                                      Result :ok $ TwigChange :assoc k v
+                              Result :err "|assoc op expects 2 payloads"
+                          (&= op-name |map-splice)
+                            if (&= len 3)
+                              match (&list:nth items 1)
+                                (:set rem-set)
+                                  match (&list:nth items 2)
+                                    (:map add-map)
+                                      let
+                                          rem-list $ .to-list rem-set
+                                          add-pairs $ map-entries add-map
+                                        match
+                                          edn-set->twig-keys rem-list 0 (&list:count rem-list) ([])
+                                          (:err msg) (Result :err msg)
+                                          (:ok rem-keys)
+                                            match
+                                              edn-map-entries->twig-entries add-pairs 0 (&list:count add-pairs) ([])
+                                              (:err msg) (Result :err msg)
+                                              (:ok add-entries)
+                                                Result :ok $ TwigChange :map-splice rem-keys add-entries
+                                    _ $ Result :err "|map-splice expects a map as 2nd payload"
+                                _ $ Result :err "|map-splice expects a set as 1st payload"
+                              Result :err "|map-splice op expects 2 payloads"
+                          (&= op-name |update)
+                            if (&= len 3)
+                              match
+                                edn->twig-key $ &list:nth items 1
+                                (:err msg) (Result :err msg)
+                                (:ok k)
+                                  match
+                                    edn->twig-change $ &list:nth items 2
+                                    (:err msg) (Result :err msg)
+                                    (:ok sub-ch)
+                                      Result :ok $ TwigChange :update k sub-ch
+                              Result :err "|update op expects 2 payloads"
+                          (&= op-name |vec-append)
+                            if (&= len 2)
+                              match (&list:nth items 1)
+                                (:list xs)
+                                  match
+                                    edn-list->twig-vals xs 0 (&list:count xs) ([])
+                                    (:ok vals)
+                                      Result :ok $ TwigChange :vec-append vals
+                                    (:err msg) (Result :err msg)
+                                _ $ Result :err "|vec-append expects a list payload"
+                              Result :err "|vec-append op expects 1 payload"
+                          (&= op-name |vec-drop)
+                            if (&= len 2)
+                              match (&list:nth items 1)
+                                (:number n)
+                                  Result :ok $ TwigChange :vec-drop n
+                                _ $ Result :err "|vec-drop expects a number payload"
+                              Result :err "|vec-drop op expects 1 payload"
+                          true $ Result :err $ str "|Unknown TwigChange op: :" op-name
+                      _ $ Result :err "|TwigChange op head must be a tag"
+              _ $ Result :err "|TwigChange must be an EdnValue :list"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue
+            -> $ Result TwigChange String
+        'edn->twig-changes $ %{} 'CodeEntry
+          :doc "|Decode a list of EdnValue wire ops into List TwigChange"
+          :code $ quote $ defn edn->twig-changes (xs)
+            edn->twig-changes-loop xs 0 (&list:count xs) ([])
+          :examples $ []
+          :schema $ quote $ Fn (List EdnValue)
+            -> $ Result (List TwigChange) String
+        'edn->twig-changes-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop decoding List EdnValue into List TwigChange"
+          :code $ quote $ defn edn->twig-changes-loop (xs idx len acc)
+            if (&>= idx len) (Result :ok acc)
+              match
+                edn->twig-change $ &list:nth xs idx
+                (:ok ch)
+                  recur xs (&+ idx 1) len $ conj acc ch
+                (:err msg) (Result :err msg)
+          :examples $ []
+          :schema $ quote $ Fn (List EdnValue) Number Number (List TwigChange)
+            -> $ Result (List TwigChange) String
+        'edn->twig-key $ %{} 'CodeEntry (:doc "|Decode a closed EdnValue into a TwigKey")
+          :code $ quote $ defn edn->twig-key (v)
+            match v
+              (:tag name)
+                Result :ok $ TwigKey :tag name
+              (:string s)
+                Result :ok $ TwigKey :string s
+              (:number n)
+                Result :ok $ TwigKey :number n
+              _ $ Result :err "|Expected tag, string, or number key in EdnValue"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue
+            -> $ Result TwigKey String
+        'edn->twig-val $ %{} 'CodeEntry (:doc "|Decode a closed EdnValue into a TwigVal")
+          :code $ quote $ defn edn->twig-val (v)
+            match v
+              (:nil)
+                Result :ok $ TwigVal :nil
+              (:bool b)
+                Result :ok $ TwigVal :bool b
+              (:number n)
+                Result :ok $ TwigVal :number n
+              (:string s)
+                Result :ok $ TwigVal :string s
+              (:tag t)
+                Result :ok $ TwigVal :tag t
+              (:list xs)
+                match
+                  edn-list->twig-vals xs 0 (&list:count xs) ([])
+                  (:ok vals)
+                    Result :ok $ TwigVal :list vals
+                  (:err msg) (Result :err msg)
+              (:map m)
+                let
+                    pairs $ map-entries m
+                  match
+                    edn-map-entries->twig-entries pairs 0 (&list:count pairs) ([])
+                    (:ok entries)
+                      Result :ok $ TwigVal :map entries
+                    (:err msg) (Result :err msg)
+              _ $ Result :err "|Unsupported EdnValue variant for TwigVal"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue
+            -> $ Result TwigVal String
+        'edn-list->twig-vals $ %{} 'CodeEntry
+          :doc "|Decode a list of EdnValue elements into List TwigVal"
+          :code $ quote $ defn edn-list->twig-vals (xs idx len acc)
+            if (&>= idx len) (Result :ok acc)
+              match
+                edn->twig-val $ &list:nth xs idx
+                (:ok v)
+                  recur xs (&+ idx 1) len $ conj acc v
+                (:err msg) (Result :err msg)
+          :examples $ []
+          :schema $ quote $ Fn (List EdnValue) Number Number (List TwigVal)
+            -> $ Result (List TwigVal) String
+        'edn-map-entries->twig-entries $ %{} 'CodeEntry (:doc "|Decode EdnValue map entries into List TwigEntry")
+          :code $ quote $ defn edn-map-entries->twig-entries (pairs idx len acc)
+            if (&>= idx len) (Result :ok acc)
+              let
+                  entry $ &list:nth pairs idx
+                  ek $ :key entry
+                  ev $ :value entry
+                match (edn->twig-key ek)
+                  (:err msg) (Result :err msg)
+                  (:ok tk)
+                    match (edn->twig-val ev)
+                      (:err msg) (Result :err msg)
+                      (:ok tv)
+                        recur pairs (&+ idx 1) len $ conj acc $ TwigEntry :key tk :val tv
+          :examples $ []
+          :schema $ quote $ Fn
+            List $ MapEntry EdnValue EdnValue
+            , Number Number (List TwigEntry)
+              -> $ Result (List TwigEntry) String
+        'edn-set->twig-keys $ %{} 'CodeEntry
+          :doc "|Decode a list of EdnValue keys into List TwigKey"
+          :code $ quote $ defn edn-set->twig-keys (items idx len acc)
+            if (&>= idx len) (Result :ok acc)
+              match
+                edn->twig-key $ &list:nth items idx
+                (:ok k)
+                  recur items (&+ idx 1) len $ conj acc k
+                (:err msg) (Result :err msg)
+          :examples $ []
+          :schema $ quote $ Fn (List EdnValue) Number Number (List TwigKey)
+            -> $ Result (List TwigKey) String
         'fmt-change-list $ %{} 'CodeEntry
           :doc "|Format List TwigChange into Cirru EDN expression strings"
           :code $ quote $ defn fmt-change-list (xs idx total acc)
@@ -2039,13 +834,13 @@
           :schema $ quote $ Fn (List TwigKey) Number Number (List String)
             -> $ List String
         'fmt-twig-change $ %{} 'CodeEntry
-          :doc "|Format a single TwigChange into wire Cirru EDN syntax"
+          :doc "|Format a single TwigChange into closed EdnValue-compatible Cirru EDN wire syntax"
           :code $ quote $ defn fmt-twig-change (ch)
             match ch
               (:replace v)
-                &str:concat "|(:: :replace " $ &str:concat (fmt-twig-val v) "|)"
+                &str:concat "|([] :replace " $ &str:concat (fmt-twig-val v) "|)"
               (:assoc k v)
-                &str:concat "|(:: :assoc " $ &str:concat (fmt-twig-key k)
+                &str:concat "|([] :assoc " $ &str:concat (fmt-twig-key k)
                   &str:concat "| " $ &str:concat (fmt-twig-val v) "|)"
               (:map-splice removed added)
                 let
@@ -2061,9 +856,9 @@
                         &str:concat
                           join-spaces $ fmt-entry-list added 0 (&list:count added) ([])
                           , "|)"
-                  &str:concat "|(:: :map-splice " $ &str:concat rem-str $ &str:concat "| " (&str:concat add-str "|)")
+                  &str:concat "|([] :map-splice " $ &str:concat rem-str $ &str:concat "| " (&str:concat add-str "|)")
               (:update k sub-ch)
-                &str:concat "|(:: :update " $ &str:concat (fmt-twig-key k)
+                &str:concat "|([] :update " $ &str:concat (fmt-twig-key k)
                   &str:concat "| " $ &str:concat (fmt-twig-change sub-ch) "|)"
               (:vec-append items)
                 let
@@ -2073,9 +868,9 @@
                         &str:concat
                           join-spaces $ fmt-val-list items 0 (&list:count items) ([])
                           , "|)"
-                  &str:concat "|(:: :vec-append " $ &str:concat items-str "|)"
+                  &str:concat "|([] :vec-append " $ &str:concat items-str "|)"
               (:vec-drop n)
-                &str:concat "|(:: :vec-drop " $ &str:concat (fmt-edn-num n) "|)"
+                &str:concat "|([] :vec-drop " $ &str:concat (fmt-edn-num n) "|)"
           :examples $ []
           :schema $ quote $ Fn TwigChange (-> String)
         'fmt-twig-key $ %{} 'CodeEntry (:doc "|Format TwigKey into Cirru EDN token")
@@ -2117,16 +912,17 @@
           :schema $ quote $ Fn (List TwigVal) Number Number (List String)
             -> $ List String
         'format-patch-frame $ %{} 'CodeEntry
-          :doc "|Format List TwigChange into :: :patch $ [] ... Cirru EDN wire frame"
+          :doc "|Format List TwigChange into [] :patch $ [] ... closed Cirru EDN wire frame"
           :code $ quote $ defn format-patch-frame (changes)
             if
               &= 0 $ &list:count changes
-              , "|:: :patch $ []" $ &str:concat "|:: :patch $ [] " $ join-spaces
+              , "|[] :patch $ []" $ &str:concat "|[] :patch $ [] " $ join-spaces
                 fmt-change-list changes 0 (&list:count changes) ([])
           :examples $ []
           :schema $ quote $ Fn (List TwigChange) (-> String)
           :tests $ []
-            %{} 'TestEntry (:name |roundtrips-with-recollect-decode-and-patch-twig)
+            %{} 'TestEntry
+              :name |roundtrips-with-parse-patch-frame-and-try-patch-twig-val
               :code $ quote $ let
                   old-tree $ TwigVal :map $ []
                     twig-entry-tag |logged-in? $ TwigVal :bool true
@@ -2152,26 +948,14 @@
                         twig-entry-tag |score $ TwigVal :number 3
                     twig-entry-tag |count $ TwigVal :number 5
                   init-frame $ format-patch-frame $ [] (TwigChange :replace old-tree)
-                  init-parsed $ parse-cirru-edn init-frame
-                  init-ops $ recollect.schema/decode-changes $ &enum:nth init-parsed 1
-                  applied-init $ recollect.patch/patch-twig nil init-ops
+                  init-ops $ .unwrap $ parse-patch-frame init-frame
+                  applied-init $ patch-twig-val (TwigVal :nil) init-ops
                   delta-changes $ diff-twig-val old-tree new-tree
                   delta-frame $ format-patch-frame delta-changes
-                  delta-parsed $ parse-cirru-edn delta-frame
-                  delta-ops $ recollect.schema/decode-changes $ &enum:nth delta-parsed 1
-                  applied-delta $ recollect.patch/patch-twig applied-init delta-ops
-                assert= :patch $ &enum:nth delta-parsed 0
-                assert= (get applied-delta :reel-length) (Some 2)
-                assert= (get applied-delta :count) (Some 5)
-                assert= (get applied-delta :tags)
-                  Some $ [] |a |b
-                assert=
-                  get-in applied-delta $ [] :emotions |e1 :text
-                  Result :ok "|Very Calm"
-                assert=
-                  get-in applied-delta $ [] :emotions |e3 :text
-                  Result :ok |Joy
-                assert= false $ .ok? $ get-in applied-delta ([] :emotions |e2)
+                  delta-ops $ .unwrap $ parse-patch-frame delta-frame
+                  applied-delta $ patch-twig-val applied-init delta-ops
+                assert= true $ twig-val= old-tree applied-init
+                assert= true $ twig-val= new-tree applied-delta
               :tags $ #{} :unit
             %{} 'TestEntry (:name |vec-drop-and-escaped-tag-roundtrips)
               :code $ quote $ let
@@ -2180,27 +964,26 @@
                   v0 $ TwigVal :list $ []
                   drop-to-1 $ diff-twig-val v4 v1
                   drop-to-0 $ diff-twig-val v4 v0
-                  patched-1 $ recollect.patch/patch-twig ([] 1 2 3 4)
-                    recollect.schema/decode-changes $ &enum:nth
-                      parse-cirru-edn $ format-patch-frame drop-to-1
-                      , 1
-                  patched-0 $ recollect.patch/patch-twig ([] 1 2 3 4)
-                    recollect.schema/decode-changes $ &enum:nth
-                      parse-cirru-edn $ format-patch-frame drop-to-0
-                      , 1
+                  patched-1 $ patch-twig-val v4 $ .unwrap
+                    parse-patch-frame $ format-patch-frame drop-to-1
+                  patched-0 $ patch-twig-val v4 $ .unwrap
+                    parse-patch-frame $ format-patch-frame drop-to-0
                   tag-old $ TwigVal :map $ []
                   tag-new $ TwigVal :map $ []
                     TwigEntry :key (TwigKey :tag "|a b") :val $ TwigVal :tag "|x(y)"
                   tag-changes $ diff-twig-val tag-old tag-new
-                  tag-parsed $ parse-cirru-edn $ format-patch-frame tag-changes
-                  tag-ops $ recollect.schema/decode-changes $ &enum:nth tag-parsed 1
-                  tag-patched $ recollect.patch/patch-twig ({}) tag-ops
-                assert= ([] 1) patched-1
-                assert= ([]) patched-0
-                assert=
-                  Some $ turn-tag "|x(y)"
-                  get tag-patched $ turn-tag "|a b"
+                  tag-ops $ .unwrap $ parse-patch-frame (format-patch-frame tag-changes)
+                  tag-patched $ patch-twig-val tag-old tag-ops
+                assert= true $ twig-val= v1 patched-1
+                assert= true $ twig-val= v0 patched-0
+                assert= true $ twig-val= tag-new tag-patched
               :tags $ #{} :unit
+        'format-twig-val $ %{} 'CodeEntry
+          :doc "|Format a closed TwigVal into top-level Cirru EDN text via edn:format"
+          :code $ quote $ defn format-twig-val (v)
+            edn:format $ twig-val->edn v
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (-> String)
         'join-spaces $ %{} 'CodeEntry (:doc "|Join strings with single space separators")
           :code $ quote $ defn join-spaces (xs)
             foldl xs | $ fn (acc s)
@@ -2216,6 +999,126 @@
               , false
           :examples $ []
           :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
+        'parse-patch-frame $ %{} 'CodeEntry
+          :doc "|Parse a Cirru EDN patch frame formatted by format-patch-frame into Result (List TwigChange) String"
+          :code $ quote $ defn parse-patch-frame (frame)
+            match (edn:parse frame)
+              (:err msg) (Result :err msg)
+              (:ok edn-v)
+                match edn-v
+                  (:list items)
+                    if
+                      &= 2 $ &list:count items
+                      match (&list:nth items 0)
+                        (:tag head-tag)
+                          if (&= head-tag |patch)
+                            match (&list:nth items 1)
+                              (:list raw-changes) (edn->twig-changes raw-changes)
+                              _ $ Result :err "|Patch frame payload must be a list of changes"
+                            Result :err $ str "|Expected :patch frame tag, got :" head-tag
+                        _ $ Result :err "|Patch frame head must be :patch tag"
+                      Result :err "|Patch frame must have 2 elements: [:patch changes]"
+                  _ $ Result :err "|Patch frame must be a list"
+          :examples $ []
+          :schema $ quote $ Fn String
+            -> $ Result (List TwigChange) String
+        'parse-twig-val $ %{} 'CodeEntry
+          :doc "|Parse Cirru EDN text directly into a closed TwigVal"
+          :code $ quote $ defn parse-twig-val (source)
+            match (edn:parse source)
+              (:ok edn-v) (edn->twig-val edn-v)
+              (:err msg) (Result :err msg)
+          :examples $ []
+          :schema $ quote $ Fn String
+            -> $ Result TwigVal String
+          :tests $ [] $ %{} 'TestEntry (:name |roundtrips-with-edn-value)
+            :code $ quote $ let
+                v $ TwigVal :map $ []
+                  twig-entry-tag |name $ TwigVal :string |Ada
+                  twig-entry-tag |scores $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2)
+                  twig-entry-tag |active? $ TwigVal :bool true
+                  twig-entry-tag |empty $ TwigVal :nil
+                edn-v $ twig-val->edn v
+                back $ .unwrap $ edn->twig-val edn-v
+                from-str $ .unwrap $ parse-twig-val (format-twig-val v)
+              assert= true $ twig-val= v back
+              assert= true $ twig-val= v from-str
+            :tags $ #{} :unit
+        'patch-twig-val $ %{} 'CodeEntry
+          :doc "|Apply a batch of TwigChange operations to a TwigVal tree, raising on TwigPatchError"
+          :code $ quote $ defn patch-twig-val (tree changes)
+            match (try-patch-twig-val tree changes)
+              (:ok next-tree) next-tree
+              (:err err)
+                raise $ twig-patch-error-message err
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (List TwigChange) (-> TwigVal)
+        'patch-twig-val-one $ %{} 'CodeEntry
+          :doc "|Apply a single TwigChange to a closed TwigVal tree with structured error reporting"
+          :code $ quote $ defn patch-twig-val-one (tree ch)
+            match ch
+              (:replace v) (Result :ok v)
+              (:assoc k v)
+                match tree
+                  (:map entries)
+                    Result :ok $ TwigVal :map $ twig-map-set entries k v
+                  _ $ Result :err $ TwigPatchError :type-mismatch |map (twig-val-kind tree)
+              (:map-splice removed added)
+                match tree
+                  (:map entries)
+                    Result :ok $ TwigVal :map $ twig-map-splice entries removed added
+                  _ $ Result :err $ TwigPatchError :type-mismatch |map (twig-val-kind tree)
+              (:update k child-ch)
+                match tree
+                  (:map entries)
+                    match (twig-map-find entries k)
+                      (:some child)
+                        match (patch-twig-val-one child child-ch)
+                          (:ok next-child)
+                            Result :ok $ TwigVal :map $ twig-map-set entries k next-child
+                          (:err err) (Result :err err)
+                      (:none)
+                        Result :err $ TwigPatchError :missing-key k
+                  (:list items)
+                    match k
+                      (:number idx)
+                        let
+                            len $ &list:count items
+                          if
+                            and
+                              = idx $ floor idx
+                              &>= idx 0
+                              &< idx len
+                            let
+                                child $ &list:nth items idx
+                              match (patch-twig-val-one child child-ch)
+                                (:ok next-child)
+                                  Result :ok $ TwigVal :list $ twig-list-set items idx next-child
+                                (:err err) (Result :err err)
+                            Result :err $ TwigPatchError :invalid-index idx len
+                      _ $ Result :err $ TwigPatchError :type-mismatch |number-key (fmt-twig-key k)
+                  _ $ Result :err $ TwigPatchError :type-mismatch |map-or-list (twig-val-kind tree)
+              (:vec-append items)
+                match tree
+                  (:list xs)
+                    Result :ok $ TwigVal :list $ twig-list-concat xs items
+                  _ $ Result :err $ TwigPatchError :type-mismatch |list (twig-val-kind tree)
+              (:vec-drop n)
+                match tree
+                  (:list xs)
+                    let
+                        len $ &list:count xs
+                      if
+                        and
+                          = n $ floor n
+                          &>= n 0
+                          &<= n len
+                        Result :ok $ TwigVal :list $ twig-list-drop xs n
+                        Result :err $ TwigPatchError :invalid-drop n len
+                  _ $ Result :err $ TwigPatchError :type-mismatch |list (twig-val-kind tree)
+          :examples $ []
+          :schema $ quote $ Fn TwigVal TwigChange
+            -> $ Result TwigVal TwigPatchError
         'strip-edn-wrapper $ %{} 'CodeEntry
           :doc "|Strip optional leading/trailing newlines and top-level `do ` emitted by format-cirru-edn"
           :code $ quote $ defn strip-edn-wrapper (raw)
@@ -2240,6 +1143,89 @@
                 , s2
           :examples $ []
           :schema $ quote $ Fn String (-> String)
+        'test! $ %{} 'CodeEntry
+          :doc "|Cross-backend Native/JS/WASM closed TwigVal roundtrip test entry"
+          :code $ quote $ defn test! ()
+            let
+                old $ TwigVal :map $ []
+                  twig-entry-tag |id $ TwigVal :number 1
+                  twig-entry-tag |items $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2) (TwigVal :number 3)
+                updated $ TwigVal :map $ []
+                  twig-entry-tag |id $ TwigVal :number 1
+                  twig-entry-tag |items $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 6) (TwigVal :number 7)
+                changes $ diff-twig-val old updated
+                frame $ format-patch-frame changes
+                decoded $ .unwrap $ parse-patch-frame frame
+                patched $ patch-twig-val old decoded
+                bad $ try-patch-twig-val old $ []
+                  TwigChange :update (TwigKey :tag |missing)
+                    TwigChange :replace $ TwigVal :number 0
+              assert |closed-diff-and-patch-roundtrip $ twig-val= updated patched
+              assert |atomic-patch-error-reported $ &= bad $ Result :err
+                TwigPatchError :missing-key $ TwigKey :tag |missing
+              , &unit
+          :examples $ []
+          :schema $ quote $ Fn (-> Unit)
+        'try-patch-twig-val $ %{} 'CodeEntry
+          :doc "|Apply a batch of TwigChange operations atomically, returning Result TwigVal TwigPatchError"
+          :code $ quote $ defn try-patch-twig-val (tree changes)
+            try-patch-twig-val-loop tree changes 0 $ &list:count changes
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (List TwigChange)
+            -> $ Result TwigVal TwigPatchError
+          :tests $ [] $ %{} 'TestEntry (:name |applies-valid-and-rejects-invalid-atomically)
+            :code $ quote $ let
+                base $ TwigVal :map $ []
+                  twig-entry-tag |count $ TwigVal :number 1
+                  twig-entry-tag |items $ TwigVal :list $ [] (TwigVal :number 10) (TwigVal :number 20)
+                bad-missing $ try-patch-twig-val base $ []
+                  TwigChange :assoc (TwigKey :tag |count) (TwigVal :number 2)
+                  TwigChange :update (TwigKey :tag |missing)
+                    TwigChange :replace $ TwigVal :number 3
+                bad-index $ try-patch-twig-val base $ []
+                  TwigChange :update (TwigKey :tag |items)
+                    TwigChange :update (TwigKey :number 5)
+                      TwigChange :replace $ TwigVal :number 9
+                bad-drop $ try-patch-twig-val base $ []
+                  TwigChange :update (TwigKey :tag |items) (TwigChange :vec-drop 3)
+                bad-type $ try-patch-twig-val (TwigVal :number 42)
+                  [] $ TwigChange :assoc (TwigKey :tag |k) (TwigVal :number 1)
+              assert=
+                Result :err $ TwigPatchError :missing-key $ TwigKey :tag |missing
+                , bad-missing
+              assert=
+                Result :err $ TwigPatchError :invalid-index 5 2
+                , bad-index
+              assert=
+                Result :err $ TwigPatchError :invalid-drop 3 2
+                , bad-drop
+              assert=
+                Result :err $ TwigPatchError :type-mismatch |map |number
+                , bad-type
+            :tags $ #{} :unit
+        'try-patch-twig-val-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop for atomic batch patching of TwigVal"
+          :code $ quote $ defn try-patch-twig-val-loop (tree changes idx len)
+            if (&>= idx len) (Result :ok tree)
+              match
+                patch-twig-val-one tree $ &list:nth changes idx
+                (:ok next-tree)
+                  recur next-tree changes (&+ idx 1) len
+                (:err err) (Result :err err)
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (List TwigChange) Number Number
+            -> $ Result TwigVal TwigPatchError
+        'twig-entries->edn-map $ %{} 'CodeEntry
+          :doc "|Convert List TwigEntry into Map EdnValue EdnValue"
+          :code $ quote $ defn twig-entries->edn-map (entries idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth entries idx
+              recur entries (&+ idx 1) len $ .assoc acc
+                twig-key->edn $ :key entry
+                twig-val->edn $ :val entry
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) Number Number (Map EdnValue EdnValue)
+            -> $ Map EdnValue EdnValue
         'twig-entries-subset? $ %{} 'CodeEntry
           :doc "|Check every entry in xs exists with an equal value in ys"
           :code $ quote $ defn twig-entries-subset? (xs ys idx total)
@@ -2278,6 +1264,14 @@
             TwigEntry :key (TwigKey :tag k) :val v
           :examples $ []
           :schema $ quote $ Fn String TwigVal (-> TwigEntry)
+        'twig-key->edn $ %{} 'CodeEntry (:doc "|Convert a closed TwigKey into an EdnValue")
+          :code $ quote $ defn twig-key->edn (k)
+            match k
+              (:tag name) (EdnValue :tag name)
+              (:string s) (EdnValue :string s)
+              (:number n) (EdnValue :number n)
+          :examples $ []
+          :schema $ quote $ Fn TwigKey (-> EdnValue)
         'twig-key= $ %{} 'CodeEntry (:doc "|Structural equality on TwigKey")
           :code $ quote $ defn twig-key= (a b)
             match a
@@ -2295,6 +1289,46 @@
                   _ false
           :examples $ []
           :schema $ quote $ Fn TwigKey TwigKey (-> Bool)
+        'twig-list-concat $ %{} 'CodeEntry (:doc "|Concatenate two TwigVal lists")
+          :code $ quote $ defn twig-list-concat (xs ys)
+            twig-list-concat-loop ys 0 (&list:count ys) xs
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) (List TwigVal)
+            -> $ List TwigVal
+        'twig-list-concat-loop $ %{} 'CodeEntry (:doc "|Append elements of xs to acc")
+          :code $ quote $ defn twig-list-concat-loop (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc (&list:nth xs idx)
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number Number (List TwigVal)
+            -> $ List TwigVal
+        'twig-list-drop $ %{} 'CodeEntry
+          :doc "|Drop drop-n trailing elements from a TwigVal list"
+          :code $ quote $ defn twig-list-drop (items drop-n)
+            twig-list-drop-loop items 0 drop-n $ []
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number
+            -> $ List TwigVal
+        'twig-list-drop-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop keeping the first keep-len elements"
+          :code $ quote $ defn twig-list-drop-loop (items idx keep-len acc)
+            if (&>= idx keep-len) acc $ recur items (&+ idx 1) keep-len $ conj acc (&list:nth items idx)
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number Number (List TwigVal)
+            -> $ List TwigVal
+        'twig-list-set $ %{} 'CodeEntry (:doc "|Replace an element at index in a TwigVal list")
+          :code $ quote $ defn twig-list-set (items target-idx v)
+            twig-list-set-loop items target-idx v 0 (&list:count items) ([])
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number TwigVal
+            -> $ List TwigVal
+        'twig-list-set-loop $ %{} 'CodeEntry (:doc "|Indexed loop for replacing a TwigVal element")
+          :code $ quote $ defn twig-list-set-loop (items target-idx v idx len acc)
+            if (&>= idx len) acc $ let
+                next-item $ if (&= idx target-idx) v $ &list:nth items idx
+              recur items target-idx v (&+ idx 1) len $ conj acc next-item
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number TwigVal Number Number (List TwigVal)
+            -> $ List TwigVal
         'twig-list= $ %{} 'CodeEntry (:doc "|Element-wise equality on two TwigVal lists")
           :code $ quote $ defn twig-list= (xs ys idx total)
             if (&>= idx total) true $ if
@@ -2327,6 +1361,74 @@
               (:none) false
           :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey (-> Bool)
+        'twig-map-remove $ %{} 'CodeEntry (:doc "|Remove a key from a closed TwigEntry list")
+          :code $ quote $ defn twig-map-remove (entries k)
+            twig-map-remove-loop entries k 0 (&list:count entries) ([])
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey
+            -> $ List TwigEntry
+        'twig-map-remove-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop for removing a TwigKey from a TwigEntry list"
+          :code $ quote $ defn twig-map-remove-loop (entries k idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth entries idx
+              if
+                twig-key= (:key entry) k
+                recur entries k (&+ idx 1) len acc
+                recur entries k (&+ idx 1) len $ conj acc entry
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey Number Number (List TwigEntry)
+            -> $ List TwigEntry
+        'twig-map-set $ %{} 'CodeEntry
+          :doc "|Set or append a key-value entry in a closed TwigEntry list"
+          :code $ quote $ defn twig-map-set (entries k v)
+            twig-map-set-loop entries k v 0 (&list:count entries) ([]) false
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey TwigVal
+            -> $ List TwigEntry
+        'twig-map-set-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop for updating or appending a TwigEntry"
+          :code $ quote $ defn twig-map-set-loop (entries k v idx len acc found?)
+            if (&>= idx len)
+              if found? acc $ conj acc $ TwigEntry :key k :val v
+              let
+                  entry $ &list:nth entries idx
+                if
+                  twig-key= (:key entry) k
+                  recur entries k v (&+ idx 1) len
+                    conj acc $ TwigEntry :key k :val v
+                    , true
+                  recur entries k v (&+ idx 1) len (conj acc entry) found?
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) TwigKey TwigVal Number Number (List TwigEntry) Bool
+            -> $ List TwigEntry
+        'twig-map-splice $ %{} 'CodeEntry
+          :doc "|Apply key removals and entry additions to a TwigEntry list"
+          :code $ quote $ defn twig-map-splice (entries removed added)
+            let
+                after-rem $ twig-map-splice-removes entries removed 0 $ &list:count removed
+              twig-map-splice-adds after-rem added 0 $ &list:count added
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigKey) (List TwigEntry)
+            -> $ List TwigEntry
+        'twig-map-splice-adds $ %{} 'CodeEntry (:doc "|Insert or update a list of TwigEntry pairs")
+          :code $ quote $ defn twig-map-splice-adds (entries added idx len)
+            if (&>= idx len) entries $ let
+                entry $ &list:nth added idx
+              recur
+                twig-map-set entries (:key entry) (:val entry)
+                , added (&+ idx 1) len
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number
+            -> $ List TwigEntry
+        'twig-map-splice-removes $ %{} 'CodeEntry (:doc "|Remove a list of keys from a TwigEntry list")
+          :code $ quote $ defn twig-map-splice-removes (entries removed idx len)
+            if (&>= idx len) entries $ let
+                k $ &list:nth removed idx
+              recur (twig-map-remove entries k) removed (&+ idx 1) len
+          :examples $ []
+          :schema $ quote $ Fn (List TwigEntry) (List TwigKey) Number Number
+            -> $ List TwigEntry
         'twig-opt-str $ %{} 'CodeEntry
           :doc "|Encode Option String into closed TwigVal :nil or :string"
           :code $ quote $ defn twig-opt-str (o)
@@ -2341,6 +1443,51 @@
               assert=
                 twig-opt-str $ Some |hi
                 TwigVal :string |hi
+        'twig-patch-error-message $ %{} 'CodeEntry
+          :doc "|Format a TwigPatchError into a human-readable message"
+          :code $ quote $ defn twig-patch-error-message (err)
+            match err
+              (:type-mismatch expected actual) (str "|Patch type mismatch: expected " expected "|, got " actual)
+              (:missing-key k)
+                str "|Patch missing key: " $ fmt-twig-key k
+              (:invalid-index idx len) (str "|Patch invalid index " idx "| for list length " len)
+              (:invalid-drop n len) (str "|Patch invalid drop " n "| for list length " len)
+          :examples $ []
+          :schema $ quote $ Fn TwigPatchError (-> String)
+        'twig-val->edn $ %{} 'CodeEntry (:doc "|Convert a closed TwigVal into a closed EdnValue")
+          :code $ quote $ defn twig-val->edn (v)
+            match v
+              (:nil) (EdnValue :nil)
+              (:bool b) (EdnValue :bool b)
+              (:number n) (EdnValue :number n)
+              (:string s) (EdnValue :string s)
+              (:tag t) (EdnValue :tag t)
+              (:list xs)
+                EdnValue :list $ twig-val->edn-list xs 0 (&list:count xs) ([])
+              (:map entries)
+                EdnValue :map $ twig-entries->edn-map entries 0 (&list:count entries)
+                  assert-type ({}) (Map EdnValue EdnValue)
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (-> EdnValue)
+        'twig-val->edn-list $ %{} 'CodeEntry (:doc "|Convert List TwigVal into List EdnValue")
+          :code $ quote $ defn twig-val->edn-list (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              twig-val->edn $ &list:nth xs idx
+          :examples $ []
+          :schema $ quote $ Fn (List TwigVal) Number Number (List EdnValue)
+            -> $ List EdnValue
+        'twig-val-kind $ %{} 'CodeEntry (:doc "|Return kind label for a closed TwigVal")
+          :code $ quote $ defn twig-val-kind (v)
+            match v
+              (:nil) |nil
+              (:bool _) |bool
+              (:number _) |number
+              (:string _) |string
+              (:tag _) |tag
+              (:list _) |list
+              (:map _) |map
+          :examples $ []
+          :schema $ quote $ Fn TwigVal (-> String)
         'twig-val= $ %{} 'CodeEntry (:doc "|Structural equality on closed TwigVal trees")
           :code $ quote $ defn twig-val= (a b)
             match a
@@ -2391,1342 +1538,6 @@
       :ns $ %{} 'NsEntry
         :doc "|Closed-type structural diff and Cirru EDN patch formatter for Native, JS, and WASM"
         :code $ quote $ ns recollect.edn-diff
-    'recollect.memo $ %{} 'FileEntry
-      :defs $ {}
-        '*twig-call-cache $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defref *twig-call-cache
-            assert-type ({})
-              Map AnyFn $ Map Dynamic MemoEntry
-          :examples $ []
-          :schema $ quote $ Ref
-            Map AnyFn $ Map Dynamic MemoEntry
-        '*twig-frame-active? $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defref *twig-frame-active? false
-          :examples $ []
-          :schema $ quote $ Ref Bool
-        '*twig-frame-cache $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defref *twig-frame-cache
-            assert-type ({})
-              Map AnyFn $ Map Dynamic MemoEntry
-          :examples $ []
-          :schema $ quote $ Ref
-            Map AnyFn $ Map Dynamic MemoEntry
-        'MemoEntry $ %{} 'CodeEntry
-          :doc "|内部 memo 条目：参数列表与结果分字段保存；异构值只保留在原 variadic 合同中，不再用动态二元 List 表达固定结构。"
-          :code $ quote $ defstruct MemoEntry
-            :args $ List Dynamic
-            :value Dynamic
-          :examples $ []
-          :schema $ quote StructDef
-        'assoc-cache-entry $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn assoc-cache-entry (m outer-key inner-key v)
-            .assoc m outer-key $ .assoc
-              .unwrap-or (get m outer-key) ({})
-              , inner-key v
-          :examples $ []
-          :schema $ quote $ Fn
-            Map K $ Map L V
-            , K L V
-              -> $ Map K $ Map L V
-              :generics K L V
-        'assoc-in-map $ %{} 'CodeEntry (:doc "||兼容旧 List 路径的两层 Map 更新；直接调用可沿用前两项作为外层键和内层键。")
-          :code $ quote $ defn assoc-in-map (m path v)
-            assoc-cache-entry m
-              .unwrap $ .get path 0
-              .unwrap $ .get path 1
-              , v
-          :examples $ []
-          :schema $ quote $ Fn
-            Map Dynamic $ Map Dynamic V
-            List Dynamic
-            , V
-              -> $ Map Dynamic $ Map Dynamic V
-              :generics V
-          :tests $ [] $ %{} 'TestEntry (:name |preserves-nested-value-type-and-other-keys)
-            :code $ quote $ let
-                initial $ {} $ :f
-                  {} (:a 1) (:b 2)
-                next $ assoc-in-map initial ([] :f :a) 3
-                added $ assoc-in-map next ([] :g :a) 4
-              assert= 1 $ .unwrap $ get
-                .unwrap $ get initial :f
-                , :a
-              assert= 3 $ .unwrap $ get
-                .unwrap $ get next :f
-                , :a
-              assert= 2 $ .unwrap $ get
-                .unwrap $ get next :f
-                , :b
-              assert= 4 $ .unwrap $ get
-                .unwrap $ get added :g
-                , :a
-              assert= 2 $ .len added
-            :tags $ #{} :unit
-        'begin-twig-frame! $ %{} 'CodeEntry
-          :doc "|Start collecting the twig memo entries used by the current render or sync frame."
-          :code $ quote $ defn begin-twig-frame! ()
-            reset! *twig-frame-cache $ {}
-            reset! *twig-frame-active? true
-            , &unit
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :state)
-        'finish-twig-frame! $ %{} 'CodeEntry
-          :doc "|Finish the current twig memo frame, retaining only entries touched during that frame."
-          :code $ quote $ defn finish-twig-frame! ()
-            if @*twig-frame-active? $ reset! *twig-call-cache @*twig-frame-cache
-            reset! *twig-frame-active? false
-            reset! *twig-frame-cache $ {}
-            , &unit
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :state)
-        'memo-twig-by $ %{} 'CodeEntry
-          :doc "|Memoize a twig builder with arbitrary arguments. This variadic escape hatch is intentionally dynamic; prefer memo-twig-by0, memo-twig-by1, or memo-twig-by2 for static argument and return checking."
-          :code $ quote $ defn memo-twig-by (key f & args)
-            if (identical? key nil) (apply f args)
-              let
-                  cached $ .or-else
-                    .and-then (get @*twig-frame-cache f)
-                      fn (bucket) (get bucket key)
-                    fn () $ .and-then (get @*twig-call-cache f)
-                      fn (bucket) (get bucket key)
-                  matching $ .and-then cached $ fn (entry)
-                    if
-                      &= args $ :args entry
-                      Some entry
-                      , None
-                match matching
-                  (:some entry)
-                    do
-                      if @*twig-frame-active? $ swap! *twig-frame-cache assoc-cache-entry f key entry
-                      :value entry
-                  (:none)
-                    let
-                        result $ apply f args
-                        entry $ MemoEntry :args args :value result
-                      if @*twig-frame-active? (swap! *twig-frame-cache assoc-cache-entry f key entry) (swap! *twig-call-cache assoc-cache-entry f key entry)
-                      , result
-          :examples $ []
-          :schema $ quote $ Fn K AnyFn (& Dynamic) (-> Dynamic) (:generics K) (:features :state) (:open :reflect)
-          :tests $ []
-            %{} 'TestEntry (:name |caches-nil-false-zero-empty-string)
-              :code $ quote $ let
-                  calls $ ref 0
-                  build $ fn (value)
-                    hint-fn $ Fn Dynamic $ -> Dynamic
-                    swap! calls inc
-                    , value
-                reset-twig-memo!
-                assert= nil $ memo-twig-by :nil build nil
-                assert= nil $ memo-twig-by :nil build nil
-                assert= false $ decode-map-as (memo-twig-by :false build false) 'Bool
-                assert= false $ decode-map-as (memo-twig-by :false build false) 'Bool
-                assert= 0 $ decode-map-as (memo-twig-by :zero build 0) 'Number
-                assert= 0 $ decode-map-as (memo-twig-by :zero build 0) 'Number
-                assert= | $ decode-map-as (memo-twig-by :empty build |) 'String
-                assert= | $ decode-map-as (memo-twig-by :empty build |) 'String
-                assert= 4 @calls
-                assert= 4 $ twig-memo-size
-                reset-twig-memo!
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |frame-entry-precedes-old-call-and-prunes)
-              :code $ quote $ let
-                  calls $ ref 0
-                  build $ fn (value)
-                    hint-fn $ Fn Number $ -> Number
-                    swap! calls inc
-                    , value
-                reset-twig-memo!
-                memo-twig-by :same build 1
-                begin-twig-frame!
-                memo-twig-by :same build 2
-                memo-twig-by :same build 1
-                memo-twig-by :same build 1
-                assert= 3 @calls
-                finish-twig-frame!
-                assert= 1 $ twig-memo-size
-                memo-twig-by :same build 1
-                assert= 3 @calls
-                begin-twig-frame!
-                finish-twig-frame!
-                assert= 0 $ twig-memo-size
-                memo-twig-by :same build 1
-                assert= 4 @calls
-                reset-twig-memo!
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |separates-functions-and-key-kinds)
-              :code $ quote $ let
-                  calls $ ref 0
-                  build-a $ fn ()
-                    hint-fn $ Fn $ -> Number
-                    swap! calls inc
-                    , 10
-                  build-b $ fn ()
-                    hint-fn $ Fn $ -> Number
-                    swap! calls inc
-                    , 20
-                reset-twig-memo!
-                assert= 10 $ memo-twig-by0 :same build-a
-                assert= 20 $ memo-twig-by0 :same build-b
-                assert= 10 $ memo-twig-by0 |same build-a
-                assert= 10 $ memo-twig-by0 0 build-a
-                assert= 10 $ memo-twig-by0 false build-a
-                assert= 10 $ memo-twig-by0 | build-a
-                assert= 6 @calls
-                memo-twig-by0 :same build-a
-                memo-twig-by0 :same build-b
-                memo-twig-by0 |same build-a
-                memo-twig-by0 0 build-a
-                memo-twig-by0 false build-a
-                memo-twig-by0 | build-a
-                assert= 6 @calls
-                assert= 6 $ twig-memo-size
-                reset-twig-memo!
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |variadic-builder-errors-never-populate-cache)
-              :code $ quote $ let
-                  calls $ ref 0
-                  build $ fn (a b c d)
-                    hint-fn $ Fn Number Number Number Number $ -> Number
-                    swap! calls inc
-                    + a b c d
-                  fail $ fn ()
-                    hint-fn $ Fn $ -> Number
-                    swap! calls inc
-                    raise |builder-failed
-                reset-twig-memo!
-                assert= 10 $ decode-map-as (memo-twig-by :four build 1 2 3 4) 'Number
-                assert= 10 $ decode-map-as (memo-twig-by :four build 1 2 3 4) 'Number
-                assert= 1 @calls
-                assert= |builder-failed $ try (memo-twig-by :failed fail)
-                  fn (error) error
-                assert= |builder-failed $ try (memo-twig-by :failed fail)
-                  fn (error) error
-                assert= 3 @calls
-                assert= 1 $ twig-memo-size
-                reset-twig-memo!
-              :tags $ #{} :unit
-        'memo-twig-by0 $ %{} 'CodeEntry
-          :doc "|Typed zero-argument twig memoization keyed by function and stable application key."
-          :code $ quote $ defn memo-twig-by0 (key f)
-            unsafe-coerce (memo-twig-by key f) 'R
-          :examples $ []
-          :schema $ quote $ Fn K
-            Fn $ -> R
-            -> R
-            :generics K R
-            :features :erased-cache :state
-        'memo-twig-by1 $ %{} 'CodeEntry
-          :doc "|Typed unary twig memoization keyed by function, stable application key, and argument value."
-          :code $ quote $ defn memo-twig-by1 (key f a)
-            unsafe-coerce (memo-twig-by key f a) 'R
-          :examples $ []
-          :schema $ quote $ Fn K
-            Fn A $ -> R
-            , A (-> R) (:generics K A R) (:features :erased-cache :state)
-          :tests $ [] $ %{} 'TestEntry (:name |caches-values-and-prunes-frames)
-            :code $ quote $ let
-                calls $ ref 0
-                build $ assert-type
-                  fn (value) (swap! calls inc)
-                    {} $ :value value
-                  Fn Number $ -> $ Map Tag Number
-              reset-twig-memo!
-              begin-twig-frame!
-              let
-                  first-twig $ memo-twig-by1 :same build 1
-                  second-twig $ memo-twig-by1 :same build 1
-                  changed-twig $ memo-twig-by1 :same build 2
-                assert |same-key-and-argument-reuse-identity $ identical? first-twig second-twig
-                assert |changed-argument-recomputes-value $ not $ identical? second-twig changed-twig
-                assert |only-cache-misses-invoke-builder $ &= 2 @calls
-              finish-twig-frame!
-              assert |one-key-is-retained-after-frame $ &= 1 $ twig-memo-size
-              reset-twig-memo!
-              reset! calls 0
-              memo-twig-by1 nil build 1
-              memo-twig-by1 nil build 1
-              assert |nil-key-bypasses-cache $ &= 2 @calls
-              assert |nil-key-is-not-retained $ &= 0 $ twig-memo-size
-              reset-twig-memo!
-              begin-twig-frame!
-              memo-twig-by1 :a build 1
-              memo-twig-by1 :b build 2
-              finish-twig-frame!
-              assert |first-frame-retains-two-keys $ &= 2 $ twig-memo-size
-              begin-twig-frame!
-              memo-twig-by1 :b build 2
-              finish-twig-frame!
-              assert |inactive-key-is-pruned $ &= 1 $ twig-memo-size
-              begin-twig-frame!
-              memo-twig-by1 :a build 1
-              finish-twig-frame!
-              assert |pruned-key-is-recomputed $ &= 5 @calls
-              reset-twig-memo!
-            :tags $ #{} :unit
-        'memo-twig-by2 $ %{} 'CodeEntry
-          :doc "|Typed binary twig memoization keyed by function, stable application key, and both argument values."
-          :code $ quote $ defn memo-twig-by2 (key f a b)
-            unsafe-coerce (memo-twig-by key f a b) 'R
-          :examples $ []
-          :schema $ quote $ Fn K
-            Fn A B $ -> R
-            , A B (-> R) (:generics K A B R) (:features :erased-cache :state)
-          :tests $ [] $ %{} 'TestEntry (:name |typed-and-variadic-share-cache)
-            :code $ quote $ let
-                calls $ ref 0
-                build $ assert-type
-                  fn (label amount) (swap! calls inc)
-                    [] label $ str amount
-                  Fn String Number $ -> $ List String
-              reset-twig-memo!
-              let
-                  first-value $ assert-type (memo-twig-by2 :shared build |a 1) (List String)
-                  legacy-value $ memo-twig-by :shared build |a 1
-                assert |typed-and-variadic-share-builder-cache $ identical? first-value legacy-value
-                assert= 1 @calls
-                assert= ([] |a |2) (memo-twig-by2 :shared build |a 2)
-                assert= 2 @calls
-              reset-twig-memo!
-            :tags $ #{} :unit
-        'reset-twig-memo! $ %{} 'CodeEntry
-          :doc "|Clear all twig memo entries and leave frame collection inactive."
-          :code $ quote $ defn reset-twig-memo! ()
-            reset! *twig-call-cache $ {}
-            reset! *twig-frame-cache $ {}
-            reset! *twig-frame-active? false
-            , &unit
-          :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :state)
-          :tests $ [] $ %{} 'TestEntry (:name |lifecycle-returns-unit)
-            :code $ quote $ do
-              assert= &unit $ reset-twig-memo!
-              assert= &unit $ begin-twig-frame!
-              assert= &unit $ finish-twig-frame!
-              assert= &unit $ finish-twig-frame!
-              assert= &unit $ reset-twig-memo!
-            :tags $ #{} :unit
-        'twig-memo-size $ %{} 'CodeEntry
-          :doc "|Return the number of retained keyed twig memo entries."
-          :code $ quote $ defn twig-memo-size ()
-            .fold (map-entries @*twig-call-cache) 0 $ fn (total entry)
-              + total $ .len $ :value entry
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.memo
-    'recollect.patch $ %{} 'FileEntry
-      :defs $ {}
-        'PatchBatch $ %{} 'CodeEntry
-          :doc "|Nominal validated patch batch. Construct with patch-batch and apply with batch .apply-to base."
-          :code $ quote $ defstruct PatchBatch
-            :changes $ List recollect.schema/change-op
-            :impls PatchBatchOps
-          :examples $ []
-          :schema $ quote StructDef
-        'PatchBatchOps $ %{} 'CodeEntry
-          :doc "|Method contract for applying a validated patch batch to a base tree."
-          :code $ quote $ deftrait PatchBatchOps
-            .apply-to $ Fn Self T (-> recollect.patch/PatchResult) (:generics T)
-          :examples $ []
-          :schema $ quote Trait
-        'PatchBatchOpsImpl $ %{} 'CodeEntry (:doc "|PatchBatch method implementation.")
-          :code $ quote $ defimpl PatchBatch PatchBatchOps (.apply-to patch-batch:apply-to)
-          :examples $ []
-          :schema $ quote Impl
-        'PatchError $ %{} 'CodeEntry
-          :doc "|Structured failure returned by validated patch application. Paths point to the rejected node in the base tree."
-          :code $ quote $ defenum PatchError (:unsupported-operation String)
-            :unsupported-container (List recollect.patch/PatchPathSegment) Tag
-            :missing-node $ List recollect.patch/PatchPathSegment
-            :type-mismatch (List recollect.patch/PatchPathSegment) Tag Tag
-            :invalid-index (List recollect.patch/PatchPathSegment) Number Number
-          :examples $ []
-          :schema $ quote EnumDef
-        'PatchPathSegment $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum PatchPathSegment (:field Tag) (:name String) (:index Number) (:key String)
-          :examples $ []
-          :schema $ quote EnumDef
-        'PatchResult $ %{} 'CodeEntry
-          :doc "|Nominal patch result carrying an open twig payload on success or a diagnostic PatchError."
-          :code $ quote $ defenum PatchResult (:ok Dynamic) (:err recollect.patch/PatchError)
-          :examples $ []
-          :schema $ quote EnumDef
-        'as-list $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn as-list (v)
-            if (list? v) (Some v) None
-          :examples $ []
-          :schema $ quote $ Fn Base
-            -> $ Option $ List Dynamic
-            :generics Base
-            :open :reflect
-          :tags $ #{} :scaffold
-        'as-map $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn as-map (v)
-            if (map? v) (Some v) None
-          :examples $ []
-          :schema $ quote $ Fn Base
-            -> $ Option $ Map Dynamic Dynamic
-            :generics Base
-            :open :reflect
-          :tags $ #{} :scaffold
-        'as-number $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn as-number (v)
-            if (number? v) (Some v) None
-          :examples $ []
-          :schema $ quote $ Fn Base
-            -> $ Option Number
-            :generics Base
-            :open :decode
-          :tags $ #{} :scaffold
-        'as-set $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn as-set (v)
-            if (set? v) (Some v) None
-          :examples $ []
-          :schema $ quote $ Fn Base
-            -> $ Option $ Set Dynamic
-            :generics Base
-            :open :reflect
-          :tags $ #{} :scaffold
-        'empty-patch-path $ %{} 'CodeEntry (:doc "|类型化的根补丁路径。")
-          :code $ quote $ defn empty-patch-path () ([])
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ List PatchPathSegment
-        'patch-assoc $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn patch-assoc (base k data)
-            cond
-                enum? base
-                match (as-number k)
-                  (:some idx) (&enum:assoc base idx data)
-                  (:none)
-                    raise $ str "|patch-assoc expected a Number index for enum, got: " k
-              (list? base)
-                match (as-number k)
-                  (:some idx) (.assoc base idx data)
-                  (:none)
-                    raise $ str "|patch-assoc expected a Number index for list, got: " k
-              (map? base) (.assoc base k data)
-              true $ raise-unsupported-container base
-          :examples $ []
-          :schema $ quote $ Fn Base Key Value (-> Dynamic) (:generics Base Key Value) (:features :js-ffi) (:open :decode)
-        'patch-batch $ %{} 'CodeEntry
-          :doc "|Wrap a list of public change-op values as a method-oriented PatchBatch."
-          :code $ quote $ defn patch-batch (changes)
-            %{} PatchBatch $ :changes changes
-          :examples $ []
-          :schema $ quote $ Fn (List recollect.schema/change-op) (-> PatchBatch)
-          :tags $ #{} :scaffold
-        'patch-batch:apply-to $ %{} 'CodeEntry
-          :doc "|应用 PatchBatch，委托 try-patch-twig 返回同一名义 PatchResult。成功 payload 仍开放，不能仅凭方法返回声明把它当作原应用类型；网络值须在成功后完整解码。"
-          :code $ quote $ defn patch-batch:apply-to (self base)
-            try-patch-twig base $ :changes self
-          :examples $ []
-          :schema $ quote $ Fn PatchBatch Dynamic (-> PatchResult)
-          :tags $ #{} :scaffold
-        'patch-child $ %{} 'CodeEntry
-          :doc "|Apply a change to a child read with patch-get; a missing child is patched as nil, so :replace can create it."
-          :code $ quote $ defn patch-child (old-option change)
-            match old-option
-              (:some old) (patch-one old change)
-              (:none) (patch-one nil change)
-          :examples $ []
-          :schema $ quote $ Fn (Option Base) recollect.schema/change-op (-> Dynamic) (:generics Base)
-        'patch-error-message $ %{} 'CodeEntry
-          :doc "|Render a structured PatchError for compatibility APIs and logs."
-          :code $ quote $ defn patch-error-message (error)
-            match error
-              (:unsupported-operation operation) (str "|Unsupported patch operation: " operation)
-              (:unsupported-container path actual)
-                if (empty? path) (str "|Unsupported-patch-container-type: " actual)
-                  str "|Unsupported patch container at " (str path) "|: " actual
-              (:missing-node path)
-                str "|Missing patch node at " $ str path
-              (:type-mismatch path expected actual)
-                str "|Patch type mismatch at " (str path) "|, expected " expected "| but found " actual
-              (:invalid-index path index size)
-                str "|Invalid patch index at " (str path) "|: " index "| for size " size
-          :examples $ []
-          :schema $ quote $ Fn PatchError (-> String)
-          :tags $ #{} :scaffold
-        'patch-get $ %{} 'CodeEntry
-          :doc "|Read the child node at k as an Option: none for a missing map key or struct field; list and enum indexes must exist."
-          :code $ quote $ defn patch-get (base k)
-            if (map? base) (get base k)
-              if (list? base)
-                match (as-number k)
-                  (:some idx)
-                    Some $ .unwrap $ .get base idx
-                  (:none)
-                    raise $ str "|patch-get expected a Number index for list, got: " k
-                if (enum? base)
-                  match (as-number k)
-                    (:some idx)
-                      Some $ &enum:nth base idx
-                    (:none)
-                      raise $ str "|patch-get expected a Number index for enum, got: " k
-                  if (struct? base)
-                    if (tag? k)
-                      get (&struct:to-map base) k
-                      , None
-                    raise-unsupported-container base
-          :examples $ []
-          :schema $ quote $ Fn Base Key
-            -> $ Option Dynamic
-            :generics Base Key
-            :open :decode
-          :tests $ []
-            %{} 'TestEntry (:name |rejects-unsupported-containers)
-              :code $ quote $ let
-                  message $ try
-                    do (patch-get 1 :x) |unexpected-success
-                    fn (error) error
-                assert |unsupported-container-includes-type $ &= "|Unsupported-patch-container-type: :number" message
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |reads-typed-struct-field)
-              :code $ quote $ let
-                  Person $ defstruct Person $ :name String
-                  person $ %{} Person $ :name |Ada
-                assert= (Some |Ada) (patch-get person :name)
-            %{} 'TestEntry (:name |legacy-map-read-keeps-nil-and-falsey-values)
-              :code $ quote $ let
-                  source $ {} (:nil nil) (:false false) (:zero 0) (:empty |) (nil |nil-key)
-                assert= None $ patch-get source :missing
-                assert= (Some nil) (patch-get source :nil)
-                assert= (Some false) (patch-get source :false)
-                assert= (Some 0) (patch-get source :zero)
-                assert= (Some |) (patch-get source :empty)
-                assert= (Some |nil-key) (patch-get source nil)
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |legacy-struct-read-is-tag-only-and-keeps-nil)
-              :code $ quote $ let
-                  Sample $ defstruct Sample $ :field Dynamic
-                  sample $ Sample :field false
-                  nil-sample $ Sample :field nil
-                assert= (Some false) (patch-get sample :field)
-                assert= (Some nil) (patch-get nil-sample :field)
-                assert= None $ patch-get sample :unknown
-                assert= None $ patch-get sample |field
-                assert= None $ patch-get sample 'field
-              :tags $ #{} :unit
-        'patch-map $ %{} 'CodeEntry
-          :doc "|Apply map-splice patch by removing specified keys and merging in new entries."
-          :code $ quote $ defn patch-map (base removed added) (patch-map-typed base removed added)
-          :examples $ [] $ quote
-            patch-map
-              {} (:a 1) (:b 2)
-              #{} :a
-              {} $ :c 3
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Set Dynamic) (Map Dynamic Dynamic)
-            -> $ Map Dynamic Dynamic
-          :tests $ [] $ %{} 'TestEntry (:name |keeps-heterogeneous-patch-contract)
-            :code $ quote $ assert=
-              {} (:keep 2) (42 |answer) (|flag true)
-              patch-map
-                {} (:drop 1) (:keep 2)
-                #{} :drop
-                {} (42 |answer) (|flag true)
-            :tags $ #{} :unit
-        'patch-map-set $ %{} 'CodeEntry
-          :doc "|Set a key-value pair in a map. Equivalent to assoc."
-          :code $ quote $ defn patch-map-set (base k data) (patch-assoc base k data)
-          :examples $ [] $ quote
-            patch-map-set
-              {} $ :a 1
-              , :b 2
-          :schema $ quote $ Fn Base Key Value (-> Dynamic) (:generics Base Key Value)
-        'patch-map-typed $ %{} 'CodeEntry
-          :doc "|Apply a map splice whose keys and values follow a known Map contract."
-          :code $ quote $ defn patch-map-typed (base removed added)
-            foldl (.to-list added)
-              foldl (.to-list removed) base $ fn (acc k) (.dissoc acc k)
-              fn (acc pair)
-                let[] (k v) pair $ .assoc acc k v
-          :examples $ []
-          :schema $ quote $ Fn (Map K V) (Set K) (Map K V)
-            -> $ Map K V
-            :generics K V
-          :tests $ [] $ %{} 'TestEntry (:name |keeps-known-key-and-value-types)
-            :code $ quote $ let
-                patched $ patch-map-typed
-                  {} (:a 1) (:b 2)
-                  #{} :a
-                  {} $ :c 3
-              assert= 5 $ +
-                .unwrap $ get patched :b
-                .unwrap $ get patched :c
-              assert= None $ get patched :a
-            :tags $ #{} :unit
-        'patch-one $ %{} 'CodeEntry
-          :doc "|Apply a single change operation to base data. Dispatches to appropriate patch function based on operation tag."
-          :code $ quote $ defn patch-one (base change)
-            match change
-              (:replace data) data
-              (:vec-append data)
-                match (as-list base)
-                  (:some xs) (patch-vector-append xs data)
-                  (:none) (raise-patch-one-mismatch base)
-              (:vec-drop data)
-                match (as-list base)
-                  (:some xs) (patch-vector-drop xs data)
-                  (:none) (raise-patch-one-mismatch base)
-              (:assoc k data) (patch-map-set base k data)
-              (:set-splice removed added)
-                match (as-set base)
-                  (:some s) (patch-set s removed added)
-                  (:none) (raise-patch-one-mismatch base)
-              (:map-splice removed added)
-                match (as-map base)
-                  (:some m) (patch-map m removed added)
-                  (:none) (raise-patch-one-mismatch base)
-              (:update k c0)
-                let
-                    old-val $ patch-get base k
-                  patch-assoc base k $ patch-child old-val c0
-              (:update-in ks c0)
-                match (destruct-list ks)
-                  (:none) (patch-one base c0)
-                  (:some k0 rest-ks)
-                    let
-                        old-val $ patch-get base k0
-                      patch-assoc base k0 $ patch-child old-val $ schema/change-op :update-in rest-ks c0
-              (:pick k changes)
-                let
-                    old-val $ patch-get base k
-                  patch-assoc base k $ match old-val
-                    (:some old) (patch-twig old changes)
-                    (:none) (patch-twig nil changes)
-              (:pick-in ks changes)
-                match (destruct-list ks)
-                  (:none) (patch-twig base changes)
-                  (:some k0 rest-ks)
-                    let
-                        old-val $ patch-get base k0
-                      patch-assoc base k0 $ patch-child old-val $ schema/change-op :pick-in rest-ks changes
-              _ $ raise $ str |Unknown-patch-operation: change
-          :examples $ []
-          :schema $ quote $ Fn Dynamic recollect.schema/change-op (-> Dynamic)
-          :tests $ [] $ %{} 'TestEntry (:name |rejects-unknown-operations)
-            :code $ quote $ let
-                result $ try
-                    patch-one ({})
-                      assert-type (parse-cirru-edn "|:: :bogus") 'recollect.schema/change-op
-                  fn (_error) :caught
-              assert |unknown-operation-is-rejected $ &= :caught result
-            :tags $ #{} :unit
-        'patch-path-segment $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn patch-path-segment (value)
-            cond
-                tag? value
-                PatchPathSegment :field value
-              (string? value) (PatchPathSegment :name value)
-              (number? value) (PatchPathSegment :index value)
-              true $ PatchPathSegment :key $ str value
-          :examples $ []
-          :schema $ quote $ Fn K (-> PatchPathSegment) (:generics K) (:open :decode)
-        'patch-set $ %{} 'CodeEntry
-          :doc "|Apply set-splice patch by removing and adding elements to a set."
-          :code $ quote $ defn patch-set (base removed added)
-            &union (recollect.diff/set-difference-dynamic base removed) added
-          :examples $ [] $ quote
-            patch-set (#{} 1 2 3) (#{} 1) (#{} 4)
-          :schema $ quote $ Fn (Set T) (Set T) (Set T)
-            -> $ Set T
-            :generics T
-        'patch-twig $ %{} 'CodeEntry
-          :doc "|沿旧热路径应用 changes，返回更新后的开放数据，不返回 PatchResult；非法操作会抛错。旧字段更新路径支持 Map/List/Enum，不支持 Struct 字段更新。Struct 或网络输入使用 try-patch-twig，并显式处理 PatchResult 的 :ok / :err；不扩大此兼容入口的运行时能力。"
-          :code $ quote $ defn patch-twig (base changes)
-            match (destruct-list changes)
-              (:none) base
-              (:some c0 cs)
-                recur (patch-one base c0) cs
-          :examples $ []
-            quote $ let
-                old $ {} $ :a 1
-                new $ {} $ :a 2
-                changes $ assert-type
-                  recollect.diff/diff-twig old new $ {}
-                  List recollect.schema/change-op
-              patch-twig old changes
-            quote $ patch-twig
-              {} $ :a 1
-              [] $ schema/change-op :assoc :a 2
-          :schema $ quote $ Fn Dynamic (List recollect.schema/change-op) (-> Dynamic)
-          :tests $ []
-            %{} 'TestEntry (:name |roundtrips-diff-results)
-              :code $ quote $ do
-                let
-                    old $ {} (:id 1) (:data 1)
-                    updated $ {} (:id 2) (:data 1)
-                    changes $ recollect.diff/diff-twig old updated $ {} (:key :id)
-                  assert |map-key-replacement-roundtrips $ &= updated $ patch-twig old changes
-                let
-                    old $ {} $ :a
-                      {} $ :b 1
-                    updated $ {} $ :a
-                      {} $ :c 2
-                    changes $ recollect.diff/diff-twig old updated $ {} (:key :id)
-                  assert |nested-map-splice-roundtrips $ &= updated $ patch-twig old changes
-                let
-                    old $ {} $ :a (#{} 1 2 3)
-                    updated $ {} $ :a (#{} 2 3 4)
-                    changes $ recollect.diff/diff-twig old updated $ {} (:key :id)
-                  assert |set-splice-roundtrips $ &= updated $ patch-twig old changes
-                let
-                    old $ {} $ :a ([] 1 2 3 4)
-                    updated $ {} $ :a ([] 1 6 7 8)
-                    changes $ recollect.diff/diff-twig old updated $ {} (:key :id)
-                  assert |list-pick-roundtrips $ &= updated $ patch-twig old changes
-                let
-                    old $ :: :a 1 $ {} (:a 1)
-                    updated $ :: :a 1 $ {} (:a 2)
-                    changes $ recollect.diff/diff-twig old updated $ {}
-                  assert |nested-tuple-roundtrips $ &= updated $ patch-twig old changes
-                let
-                    old $ schema/change-op :assoc :name |Lily
-                    updated $ schema/change-op :assoc :name |Lucy
-                    changes $ recollect.diff/diff-twig old updated $ {}
-                  assert |enum-record-roundtrips $ &= updated $ patch-twig old changes
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |budgeted-complete-roundtrip)
-              :code $ quote $ let
-                  old $ {}
-                    :account $ {} $ :name |Ada
-                    :items $ [] 1 2 3
-                  updated $ {}
-                    :account $ {} $ :name |Grace
-                    :items $ [] 1 4 3 5
-                  outcome $ diff-twig-budgeted old updated ({}) (unlimited-diff-budget &unit)
-                match outcome
-                  (:complete changes _)
-                    assert |budgeted-complete-roundtrips $ &= updated $ patch-twig old changes
-                  _ $ assert |budgeted-roundtrip-must-complete false
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |nil-key-identity-roundtrip)
-              :code $ quote $ let
-                  old $ {} (nil false) (:x 1)
-                  updated $ {} (nil 2) (:x 1)
-                assert |nil-key-replace-roundtrip $ &= updated $ patch-twig old
-                  recollect.diff/diff-twig old updated $ {}
-                match
-                  diff-twig-budgeted old updated ({}) (unlimited-diff-budget &unit)
-                  (:complete changes _)
-                    assert |nil-key-budgeted-replace-roundtrip $ &= updated $ patch-twig old changes
-                  _ $ assert |nil-key-budgeted-roundtrip-must-complete false
-              :tags $ #{} :unit
-        'patch-type-mismatch $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn patch-type-mismatch (path expected actual-val)
-            PatchResult :err $ PatchError :type-mismatch path expected $ type-of actual-val
-          :examples $ []
-          :schema $ quote $ Fn (List PatchPathSegment) Tag V (-> PatchResult) (:generics V) (:open :reflect)
-          :tags $ #{} :scaffold
-        'patch-unsupported-container $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn patch-unsupported-container (path base)
-            PatchResult :err $ PatchError :unsupported-container path $ type-of base
-          :examples $ []
-          :schema $ quote $ Fn (List PatchPathSegment) Base (-> PatchResult) (:generics Base) (:open :reflect)
-          :tags $ #{} :scaffold
-        'patch-vector-append $ %{} 'CodeEntry
-          :doc "|Append elements to a vector. Used for :vec-append operations."
-          :code $ quote $ defn patch-vector-append (base data) (.concat base data)
-          :examples $ [] $ quote
-            patch-vector-append ([] 1 2) ([] 3 4)
-          :schema $ quote $ Fn (List T) (List T)
-            -> $ List T
-            :generics T
-        'patch-vector-drop $ %{} 'CodeEntry
-          :doc "|Drop trailing elements from a vector. Takes first n elements."
-          :code $ quote $ defn patch-vector-drop (base data)
-            .slice base 0 $ Some data
-          :examples $ [] $ quote
-            patch-vector-drop ([] 1 2 3 4) 2
-          :schema $ quote $ Fn (List T) Number
-            -> $ List T
-            :generics T
-        'raise-patch-one-mismatch $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn raise-patch-one-mismatch (base)
-            raise $ str "|patch-one cannot apply this change to: " $ type-of base
-          :examples $ []
-          :schema $ quote $ Fn Base (-> Never) (:generics Base) (:open :reflect)
-          :tags $ #{} :scaffold
-        'raise-unsupported-container $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn raise-unsupported-container (base)
-            raise $ str "|Unsupported-patch-container-type: " $ type-of base
-          :examples $ []
-          :schema $ quote $ Fn Base (-> Never) (:generics Base) (:open :reflect)
-          :tags $ #{} :scaffold
-        'resolve-struct-field-key $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn resolve-struct-field-key (k)
-            cond
-                tag? k
-                Some k
-              (string? k)
-                Some $ to-tag k
-              true None
-          :examples $ []
-          :schema $ quote $ Fn K
-            -> $ Option Tag
-            :generics K
-            :open :decode
-          :tags $ #{} :scaffold
-        'try-patch-assoc $ %{} 'CodeEntry
-          :doc "|Associate a validated patch result without raising."
-          :code $ quote $ defn try-patch-assoc (base k data path)
-            let
-                next-path $ append path $ patch-path-segment k
-              cond
-                  map? base
-                  PatchResult :ok $ .assoc base k data
-                (list? base)
-                  match (as-number k)
-                    (:some idx)
-                      if
-                        and
-                          = idx $ floor idx
-                          &>= idx 0
-                          &< idx $ .len base
-                        PatchResult :ok $ .assoc base idx data
-                        PatchResult :err $ PatchError :invalid-index next-path idx $ .len base
-                    (:none) (patch-type-mismatch path :number k)
-                (enum? base)
-                  match (as-number k)
-                    (:some idx)
-                      if
-                        and
-                          = idx $ floor idx
-                          &>= idx 1
-                          &< idx $ &enum:count base
-                        PatchResult :ok $ &enum:assoc base idx data
-                        PatchResult :err $ PatchError :invalid-index next-path idx $ &enum:count base
-                    (:none) (patch-type-mismatch path :number k)
-                (struct? base)
-                  match (resolve-struct-field-key k)
-                    (:some field)
-                      if (contains-field? base field)
-                        try
-                          PatchResult :ok $ struct-with base $ k data
-                          fn (_error) (patch-type-mismatch next-path :field-value data)
-                        PatchResult :err $ PatchError :missing-node next-path
-                    (:none) (patch-type-mismatch path :field-key k)
-                true $ patch-unsupported-container path base
-          :examples $ []
-          :schema $ quote $ Fn Base Key Value (List PatchPathSegment) (-> PatchResult) (:generics Base Key Value) (:open :decode)
-          :tags $ #{} :scaffold
-          :tests $ []
-            %{} 'TestEntry (:name |checks-dynamic-struct-field-writes)
-              :code $ quote $ let
-                  CheckedPerson $ defstruct CheckedPerson (:name String) (:age Number)
-                  base $ %{} CheckedPerson (:name |Ada) (:age 20)
-                  path $ [] $ PatchPathSegment :field :person
-                assert=
-                  PatchResult :ok $ %{} CheckedPerson (:name |Ada) (:age 21)
-                  try-patch-assoc base :age 21 path
-                assert=
-                  PatchResult :ok $ %{} CheckedPerson (:name |Grace) (:age 20)
-                  try-patch-assoc base |name |Grace path
-                assert=
-                  PatchResult :err $ PatchError :type-mismatch
-                    append path $ PatchPathSegment :field :age
-                    , :field-value :string
-                  try-patch-assoc base :age |wrong path
-                assert=
-                  PatchResult :err $ PatchError :type-mismatch
-                    append path $ PatchPathSegment :name |name
-                    , :field-value :number
-                  try-patch-assoc base |name 42 path
-                assert= (PatchResult :ok 20) (try-patch-get base :age path)
-                assert= (PatchResult :ok |Ada) (try-patch-get base |name path)
-                assert=
-                  %{} CheckedPerson (:name |Ada) (:age 20)
-                  , base
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |preserves-enum-tag-index)
-              :code $ quote $ do
-                assert=
-                  PatchResult :err $ PatchError :invalid-index
-                    [] $ PatchPathSegment :index 0
-                    , 0 3
-                  try-patch-assoc (:: :sample 1 2) 0 7 $ empty-patch-path
-                assert= (PatchResult :ok :sample)
-                  try-patch-get (:: :sample 1 2) 0 $ empty-patch-path
-                assert=
-                  PatchResult :ok $ [] 7 2
-                  try-patch-assoc ([] 1 2) 0 7 $ empty-patch-path
-              :tags $ #{} :unit
-        'try-patch-get $ %{} 'CodeEntry (:doc "|Read a patch path segment without raising.")
-          :code $ quote $ defn try-patch-get (base k path)
-            let
-                next-path $ append path $ patch-path-segment k
-              cond
-                  map? base
-                  if (contains? base k)
-                    PatchResult :ok $ .unwrap $ get base k
-                    PatchResult :err $ PatchError :missing-node next-path
-                (list? base)
-                  match (as-number k)
-                    (:some idx)
-                      if
-                        and
-                          = idx $ floor idx
-                          &>= idx 0
-                          &< idx $ .len base
-                        PatchResult :ok $ .unwrap $ .get base idx
-                        PatchResult :err $ PatchError :invalid-index next-path idx $ .len base
-                    (:none) (patch-type-mismatch path :number k)
-                (enum? base)
-                  match (as-number k)
-                    (:some idx)
-                      if
-                        and
-                          = idx $ floor idx
-                          &>= idx 0
-                          &< idx $ &enum:count base
-                        PatchResult :ok $ &enum:nth base idx
-                        PatchResult :err $ PatchError :invalid-index next-path idx $ &enum:count base
-                    (:none) (patch-type-mismatch path :number k)
-                (struct? base)
-                  match (resolve-struct-field-key k)
-                    (:some field)
-                      if (contains-field? base field)
-                        PatchResult :ok $ .unwrap $ get (&struct:to-map base) field
-                        PatchResult :err $ PatchError :missing-node next-path
-                    (:none) (patch-type-mismatch path :field-key k)
-                true $ patch-unsupported-container path base
-          :examples $ []
-          :schema $ quote $ Fn Base Key (List PatchPathSegment) (-> PatchResult) (:generics Base Key) (:open :decode)
-          :tags $ #{} :scaffold
-        'try-patch-one $ %{} 'CodeEntry
-          :doc "|Apply one change operation atomically and return Result."
-          :code $ quote $ defn try-patch-one (base change)
-            let
-                path $ empty-patch-path
-              try-patch-one-at base change path
-          :examples $ []
-          :schema $ quote $ Fn Dynamic recollect.schema/change-op (-> PatchResult)
-          :tags $ #{} :scaffold
-        'try-patch-one-at $ %{} 'CodeEntry
-          :doc "|Apply one change operation at a diagnostic path."
-          :code $ quote $ defn try-patch-one-at (base change path)
-            match change
-              (:replace data) (PatchResult :ok data)
-              (:vec-append data)
-                match (as-list base)
-                  (:some xs)
-                    PatchResult :ok $ patch-vector-append xs data
-                  (:none) (patch-type-mismatch path :list base)
-              (:vec-drop data)
-                match (as-list base)
-                  (:some xs)
-                    if
-                      and
-                        = data $ floor data
-                        &>= data 0
-                        &<= data $ .len xs
-                      PatchResult :ok $ patch-vector-drop xs data
-                      PatchResult :err $ PatchError :invalid-index path data $ .len xs
-                  (:none) (patch-type-mismatch path :list base)
-              (:assoc k data) (try-patch-assoc base k data path)
-              (:set-splice removed added)
-                match (as-set base)
-                  (:some s)
-                    PatchResult :ok $ patch-set s removed added
-                  (:none) (patch-type-mismatch path :set base)
-              (:map-splice removed added)
-                match (as-map base)
-                  (:some m)
-                    PatchResult :ok $ patch-map m removed added
-                  (:none) (patch-type-mismatch path :map base)
-              (:update k c0)
-                match (try-patch-get base k path)
-                  (:err error) (PatchResult :err error)
-                  (:ok old-val)
-                    let
-                        next-path $ append path $ patch-path-segment k
-                      match (try-patch-one-at old-val c0 next-path)
-                        (:err error) (PatchResult :err error)
-                        (:ok next-val) (try-patch-assoc base k next-val path)
-              (:update-in ks c0)
-                match (destruct-list ks)
-                  (:none) (try-patch-one-at base c0 path)
-                  (:some k0 rest-ks)
-                    match (try-patch-get base k0 path)
-                      (:err error) (PatchResult :err error)
-                      (:ok old-val)
-                        let
-                            next-path $ append path $ patch-path-segment k0
-                          match
-                            try-patch-one-at old-val (schema/change-op :update-in rest-ks c0) next-path
-                            (:err error) (PatchResult :err error)
-                            (:ok next-val) (try-patch-assoc base k0 next-val path)
-              (:pick k changes)
-                match (try-patch-get base k path)
-                  (:err error) (PatchResult :err error)
-                  (:ok old-val)
-                    let
-                        next-path $ append path $ patch-path-segment k
-                      match (try-patch-twig-at old-val changes next-path)
-                        (:err error) (PatchResult :err error)
-                        (:ok next-val) (try-patch-assoc base k next-val path)
-              (:pick-in ks changes)
-                match (destruct-list ks)
-                  (:none) (try-patch-twig-at base changes path)
-                  (:some k0 rest-ks)
-                    match (try-patch-get base k0 path)
-                      (:err error) (PatchResult :err error)
-                      (:ok old-val)
-                        let
-                            next-path $ append path $ patch-path-segment k0
-                          match
-                            try-patch-one-at old-val (schema/change-op :pick-in rest-ks changes) next-path
-                            (:err error) (PatchResult :err error)
-                            (:ok next-val) (try-patch-assoc base k0 next-val path)
-              _ $ PatchResult :err $ PatchError :unsupported-operation (str change)
-          :examples $ []
-          :schema $ quote $ Fn Base recollect.schema/change-op (List PatchPathSegment) (-> PatchResult) (:generics Base)
-          :tags $ #{} :scaffold
-        'try-patch-twig $ %{} 'CodeEntry
-          :doc "|原子应用补丁批次，返回名义 PatchResult：:ok 携带开放数据，:err 携带 PatchError；不是自动保留输入类型的 Result<T,PatchError>。支持对已有 Struct 进行受检字段更新，失败不暴露部分结果。网络边界先 decode-changes，在独立 wire tree 应用，再完整 decode 为应用类型；匿名 EDN Enum 不能凭相同 tag 冒充名义 Option 字段。"
-          :code $ quote $ defn try-patch-twig (base changes)
-            let
-                path $ empty-patch-path
-              try-patch-twig-at base changes path
-          :examples $ []
-          :schema $ quote $ Fn Dynamic (List recollect.schema/change-op) (-> PatchResult)
-          :tags $ #{} :scaffold
-          :tests $ []
-            %{} 'TestEntry (:name |applies-valid-batches)
-              :code $ quote $ do
-                let
-                    base $ {} $ :a
-                      {} $ :b 1
-                    changes $ [] $ schema/change-op :update-in ([] :a :b) (schema/change-op :replace 2)
-                    expected $ {} $ :a
-                      {} $ :b 2
-                  match (try-patch-twig base changes)
-                    (:ok result)
-                      assert |applies-valid-batches $ &= expected result
-                    (:err _) (assert |applies-valid-batches false)
-                let
-                    base $ {} $ :n 1
-                    changes $ [] $ schema/change-op :assoc :n 2
-                    batch $ patch-batch changes
-                    expected $ {} $ :n 2
-                  match (batch .apply-to base)
-                    (:ok result)
-                      assert |applies-batches $ &= expected result
-                    (:err _) (assert |applies-batches false)
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |reports-structured-path-errors)
-              :code $ quote $ do
-                let
-                    base $ {} $ :a ([] 1)
-                    changes $ [] $ schema/change-op :update-in ([] :a 3) (schema/change-op :replace 2)
-                    expected $ PatchError :invalid-index
-                      [] (PatchPathSegment :field :a) (PatchPathSegment :index 3)
-                      , 3 1
-                  match (try-patch-twig base changes)
-                    (:ok _) (assert |structured-path-errors false)
-                    (:err e)
-                      assert |structured-path-errors $ &= expected e
-                let
-                    base $ {} $ :a 1
-                    changes $ [] $ schema/change-op :update :missing (schema/change-op :replace 2)
-                    expected $ PatchError :missing-node $ [] (PatchPathSegment :field :missing)
-                  match (try-patch-twig base changes)
-                    (:ok _) (assert |structured-path-errors false)
-                    (:err e)
-                      assert |structured-path-errors $ &= expected e
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |rejects-batches-atomically)
-              :code $ quote $ let
-                  base $ {} $ :stable 1
-                  changes $ [] (schema/change-op :assoc :temporary 2)
-                    schema/change-op :update :missing $ schema/change-op :replace 3
-                  result $ try-patch-twig base changes
-                match result
-                  (:ok _) (assert |rejects-atomically false)
-                  (:err e)
-                    assert |rejects-atomically $ &=
-                      PatchError :missing-node $ [] $ PatchPathSegment :field :missing
-                      , e
-                assert |base-unchanged $ &=
-                  {} $ :stable 1
-                  , base
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |rejects-container-and-payload-types)
-              :code $ quote $ do
-                match
-                  try-patch-one 1 $ schema/change-op :vec-append $ [] 2
-                  (:ok _) (assert |container-types false)
-                  (:err e)
-                    assert |container-types $ &=
-                      PatchError :type-mismatch ([]) :list :number
-                      , e
-                match
-                  try-patch-one ([])
-                    schema/change-op :map-splice (#{} :a) ({})
-                  (:ok _) (assert |container-types false)
-                  (:err e)
-                    assert |container-types $ &=
-                      PatchError :type-mismatch ([]) :map :list
-                      , e
-              :tags $ #{} :unit
-            %{} 'TestEntry (:name |struct-diff-checked-boundary)
-              :code $ quote $ let
-                  old $ recollect.test.fixture/Person :name |Ada :age 1
-                  next $ recollect.test.fixture/Person :name |Ada :age 2
-                  changes $ schema/decode-changes $ parse-cirru-edn
-                    format-cirru-edn $ recollect.diff/diff-twig old next $ {}
-                  batch $ patch-batch changes
-                assert= "|Unsupported-patch-container-type: :struct" $ try (patch-twig old changes)
-                  fn (message) message
-                assert= (PatchResult :ok next) (try-patch-twig old changes)
-                assert= (PatchResult :ok next) (batch.apply-to old)
-                assert= (recollect.test.fixture/Person :name |Ada :age 1) old
-              :tags $ #{} :struct-patch-boundary :unit
-            %{} 'TestEntry (:name |struct-batch-errors-are-atomic)
-              :code $ quote $ let
-                  base $ recollect.test.fixture/Person :name |Ada :age 1
-                  valid-change $ schema/change-op :assoc :age 2
-                assert=
-                  PatchResult :err $ PatchError :type-mismatch
-                    [] $ PatchPathSegment :field :name
-                    , :field-value :number
-                  try-patch-twig base $ [] valid-change $ schema/change-op :assoc :name 42
-                assert=
-                  PatchResult :err $ PatchError :missing-node $ [] (PatchPathSegment :field :missing)
-                  try-patch-twig base $ [] valid-change $ schema/change-op :assoc :missing 42
-                assert= (recollect.test.fixture/Person :name |Ada :age 1) base
-              :tags $ #{} :struct-patch-boundary :unit
-            %{} 'TestEntry (:name |wire-option-decoded-after-patch)
-              :code $ quote $ let
-                  typed-old $ recollect.test.fixture/OptionalProfile :name |Ada :score None
-                  typed-next $ recollect.test.fixture/OptionalProfile :name |Ada :score $ Some 2
-                  wire-old $ parse-cirru-edn $ format-cirru-edn
-                    {} (:name |Ada)
-                      :score $ :: :none
-                  wire-next $ parse-cirru-edn $ format-cirru-edn
-                    {} (:name |Ada)
-                      :score $ :: :some 2
-                  changes $ schema/decode-changes $ parse-cirru-edn
-                    format-cirru-edn $ recollect.diff/diff-twig wire-old wire-next $ {}
-                match (try-patch-twig typed-old changes)
-                  (:err error)
-                    assert=
-                      PatchError :type-mismatch
-                        [] $ PatchPathSegment :field :score
-                        , :field-value :enum
-                      , error
-                  (:ok _) (raise |expected-nominal-option-rejection)
-                match (try-patch-twig wire-old changes)
-                  (:ok raw)
-                    do (assert= wire-next raw)
-                      assert=
-                        Result :err "|decode-map-as failed at $.score: expected number, got enum"
-                        try-decode-map-as raw 'recollect.test.fixture/OptionalProfile
-                      let
-                          raw-map $ decode-map-as raw $ Map Tag Dynamic
-                          decoded-name $ decode-map-as
-                            .unwrap $ get raw-map :name
-                            , String
-                          encoded $ .unwrap $ get raw-map :score
-                          decoded-score $ match encoded
-                            (:some value)
-                              Some $ decode-map-as value Number
-                            (:none) None
-                            _ $ raise |invalid-profile-option
-                        assert= typed-next $ recollect.test.fixture/OptionalProfile :name decoded-name :score decoded-score
-                  (:err error)
-                    raise $ patch-error-message error
-                assert= (recollect.test.fixture/OptionalProfile :name |Ada :score None) typed-old
-                assert=
-                  parse-cirru-edn $ format-cirru-edn $ {} (:name |Ada)
-                    :score $ :: :none
-                  , wire-old
-              :tags $ #{} :struct-patch-boundary :unit
-            %{} 'TestEntry (:name |validates-edn-after-patching)
-              :code $ quote $ let
-                  old $ {} (true |old) (1 |old) (:removed 0)
-                  next $ {} (true |bool) (1 |number)
-                    :items $ [] nil $ {} (:enabled false)
-                  changes $ recollect.diff/diff-twig old next $ {}
-                  expected $ edn:parse $ format-cirru-edn next
-                match (try-patch-twig old changes)
-                  (:ok raw)
-                    do (assert= next raw)
-                      match (edn:from-dynamic raw)
-                        (:ok value)
-                          do
-                            assert= expected $ Result :ok value
-                            assert= expected $ edn:parse $ .to-edn value
-                        (:err message) (raise message)
-                  (:err error)
-                    raise $ patch-error-message error
-                let
-                    profile $ recollect.test.fixture/OptionalProfile :name |Ada :score None
-                    replacement $ [] $ schema/change-op :replace profile
-                  match (try-patch-twig old replacement)
-                    (:ok raw)
-                      do (assert= profile raw)
-                        match (edn:from-dynamic raw)
-                          (:err _) &unit
-                          (:ok _) (raise |expected-edn-to-reject-struct)
-                    (:err error)
-                      raise $ patch-error-message error
-              :tags $ #{} :unit
-        'try-patch-twig-at $ %{} 'CodeEntry
-          :doc "|Fold a patch batch at a diagnostic path, stopping at the first error."
-          :code $ quote $ defn try-patch-twig-at (base changes path)
-            match (destruct-list changes)
-              (:none) (PatchResult :ok base)
-              (:some c0 cs)
-                match (try-patch-one-at base c0 path)
-                  (:ok next-base) (recur next-base cs path)
-                  (:err error) (PatchResult :err error)
-          :examples $ []
-          :schema $ quote $ Fn Dynamic (List recollect.schema/change-op) (List PatchPathSegment) (-> PatchResult)
-          :tags $ #{} :scaffold
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.patch
-          :require (recollect.schema :as schema)
-            recollect.util :refer $ vec-add seq-add
-            recollect.diff :refer $ diff-twig-budgeted unlimited-diff-budget
-    'recollect.schema $ %{} 'FileEntry
-      :defs $ {}
-        'change-op $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum change-op (:replace Dynamic)
-            :vec-append $ List Dynamic
-            :vec-drop Number
-            :assoc Dynamic Dynamic
-            :set-splice (Set Dynamic) (Set Dynamic)
-            :map-splice (Set Dynamic) (Map Dynamic Dynamic)
-            :update Dynamic recollect.schema/change-op
-            :update-in (List Dynamic) recollect.schema/change-op
-            :pick Dynamic $ List recollect.schema/change-op
-            :pick-in (List Dynamic) (List recollect.schema/change-op)
-          :examples $ []
-          :schema $ quote EnumDef
-        'decode-change-op $ %{} 'CodeEntry (:doc "|按变体标签与载荷类型校验单个 change-op，嵌套操作递归解码。")
-          :code $ quote $ defn decode-change-op (x)
-            if (enum? x)
-              &let
-                kind $ &enum:nth x 0
-                &let
-                  size $ &enum:count x
-                  cond
-                      and (&= kind :replace) (&= size 2)
-                      change-op :replace $ &enum:nth x 1
-                    (and (&= kind :vec-append) (&= size 2))
-                      match
-                        try-decode-map-as (&enum:nth x 1) (List Dynamic)
-                        (:ok data) (change-op :vec-append data)
-                        (:err _)
-                          raise $ str "|recollect cannot decode change operation: " x
-                    (and (&= kind :vec-drop) (&= size 2))
-                      match
-                        try-decode-map-as (&enum:nth x 1) Number
-                        (:ok data) (change-op :vec-drop data)
-                        (:err _)
-                          raise $ str "|recollect cannot decode change operation: " x
-                    (and (&= kind :assoc) (&= size 3))
-                      change-op :assoc (&enum:nth x 1) (&enum:nth x 2)
-                    (and (&= kind :set-splice) (&= size 3))
-                      match
-                        try-decode-map-as (&enum:nth x 1) (Set Dynamic)
-                        (:ok removed)
-                          match
-                            try-decode-map-as (&enum:nth x 2) (Set Dynamic)
-                            (:ok added) (change-op :set-splice removed added)
-                            (:err _)
-                              raise $ str "|recollect cannot decode change operation: " x
-                        (:err _)
-                          raise $ str "|recollect cannot decode change operation: " x
-                    (and (&= kind :map-splice) (&= size 3))
-                      match
-                        try-decode-map-as (&enum:nth x 1) (Set Dynamic)
-                        (:ok removed)
-                          match
-                            try-decode-map-as (&enum:nth x 2) (Map Dynamic Dynamic)
-                            (:ok added) (change-op :map-splice removed added)
-                            (:err _)
-                              raise $ str "|recollect cannot decode change operation: " x
-                        (:err _)
-                          raise $ str "|recollect cannot decode change operation: " x
-                    (and (&= kind :update) (&= size 3))
-                      change-op :update (&enum:nth x 1)
-                        decode-change-op $ &enum:nth x 2
-                    (and (&= kind :update-in) (&= size 3))
-                      match
-                        try-decode-map-as (&enum:nth x 1) (List Dynamic)
-                        (:ok ks)
-                          change-op :update-in ks $ decode-change-op $ &enum:nth x 2
-                        (:err _)
-                          raise $ str "|recollect cannot decode change operation: " x
-                    (and (&= kind :pick) (&= size 3))
-                      change-op :pick (&enum:nth x 1)
-                        decode-changes $ &enum:nth x 2
-                    (and (&= kind :pick-in) (&= size 3))
-                      match
-                        try-decode-map-as (&enum:nth x 1) (List Dynamic)
-                        (:ok ks)
-                          change-op :pick-in ks $ decode-changes $ &enum:nth x 2
-                        (:err _)
-                          raise $ str "|recollect cannot decode change operation: " x
-                    true $ raise $ str "|recollect cannot decode change operation: " x
-              raise $ str "|recollect cannot decode change operation: " x
-          :examples $ []
-          :schema $ quote $ Fn Input (-> recollect.schema/change-op) (:generics Input) (:open :decode)
-        'decode-changes $ %{} 'CodeEntry
-          :doc "|在网络/EDN 边界逐项校验并重建 change-op 列表，替代对未知数据的 assert-type。"
-          :code $ quote $ defn decode-changes (xs)
-            match
-              try-decode-map-as xs $ List Dynamic
-              (:ok items) (map items decode-change-op)
-              (:err msg)
-                raise $ str "|recollect expected a list of changes: " msg
-          :examples $ []
-          :schema $ quote $ Fn Input
-            -> $ List recollect.schema/change-op
-            :generics Input
-        'store $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ def store
-            {} $ :states $ {}
-          :examples $ []
-          :schema $ quote $ Map Tag Dynamic
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.schema
-    'recollect.test.fixture $ %{} 'FileEntry
-      :defs $ {}
-        'OptionalProfile $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct OptionalProfile (:name String)
-            :score $ Option Number
-          :examples $ []
-          :schema $ quote StructDef
-        'Person $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct Person (:name String) (:age Number)
-          :examples $ []
-          :schema $ quote StructDef
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.test.fixture
-    'recollect.twig $ %{} 'FileEntry
-      :defs $ {}
-        'clear-twig-caches! $ %{} 'CodeEntry
-          :doc "|Clear all dedicated twig memo entries. Call this on hot reload or when application state is replaced."
-          :code $ quote $ defn clear-twig-caches! () (reset-twig-memo!)
-          :examples $ [] $ quote (clear-twig-caches!)
-          :schema $ quote $ Fn (-> Unit) (:features :state)
-        'show-tag-summay $ %{} 'CodeEntry
-          :doc "|Legacy misspelled alias returning the retained twig memo entry count."
-          :code $ quote $ defn show-tag-summay () (twig-memo-size)
-          :examples $ [] $ quote (show-tag-summay)
-          :schema $ quote $ Fn (-> Number) (:features :state)
-        'show-twig-summary $ %{} 'CodeEntry
-          :doc "|Return the number of retained dedicated twig memo entries."
-          :code $ quote $ defn show-twig-summary () (twig-memo-size)
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.twig
-          :require $ recollect.memo :refer $ reset-twig-memo! twig-memo-size
     'recollect.util $ %{} 'FileEntry
       :defs $ {}
         '=seq $ %{} 'CodeEntry
@@ -3752,16 +1563,6 @@
               true 0
           :examples $ [] $ quote (compare 1 2)
           :schema $ quote $ Fn Number Number (-> Number)
-        'literal? $ %{} 'CodeEntry
-          :doc "|Check if value is a literal type (string, number, boolean, nil, tag, or symbol)."
-          :code $ quote $ defn literal? (x)
-            let
-                kind $ type-of x
-              or (= kind :string) (= kind :number) (= kind :bool) (= kind :nil) (= kind :tag) (= kind :symbol)
-          :examples $ []
-            quote $ literal? 123
-            quote $ literal? $ [] 1 2
-          :schema $ quote $ Fn Input (-> Bool) (:generics Input) (:open :reflect)
         'vec-add $ %{} 'CodeEntry
           :doc "|Append vector ys to vector xs. Returns a new vector with all elements from xs followed by all elements from ys."
           :code $ quote $ defn vec-add (xs ys)
@@ -3788,428 +1589,3 @@
             :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns recollect.util
-    'recollect.wasm-test $ %{} 'FileEntry
-      :defs $ {}
-        'ApiSampleField $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion ApiSampleField (Map Tag Number) (List Number) (Set Tag)
-          :examples $ []
-          :schema $ quote UnionDef
-        'StoreSampleField $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion StoreSampleField Number (Map Tag Number)
-          :examples $ []
-          :schema $ quote UnionDef
-        'expect-list $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn expect-list (v msg)
-            if (list? v) v $ raise msg
-          :examples $ []
-          :schema $ quote $ Fn Base String
-            -> $ List Dynamic
-            :generics Base
-            :open :reflect
-        'expect-map $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn expect-map (v msg)
-            if (map? v) v $ raise msg
-          :examples $ []
-          :schema $ quote $ Fn Base String
-            -> $ Map Dynamic Dynamic
-            :generics Base
-            :open :reflect
-        'expect-number $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn expect-number (v msg)
-            if (number? v) v $ raise msg
-          :examples $ []
-          :schema $ quote $ Fn Base String (-> Number) (:generics Base) (:open :decode)
-        'expect-set $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn expect-set (v msg)
-            if (set? v) v $ raise msg
-          :examples $ []
-          :schema $ quote $ Fn Base String
-            -> $ Set Dynamic
-            :generics Base
-            :open :reflect
-        'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'probe-tag-match $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn probe-tag-match ()
-            match (:: :map-splice 1 2)
-              (:map-splice a b)
-                &+ (expect-number a "|tag probe expected numeric payloads") (expect-number b "|tag probe expected numeric payloads")
-              _ 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'sample-api-base $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn sample-api-base ()
-            {}
-              :user $ {} (:score 1) (:level 2)
-              :items $ [] 1 2 3
-              :flags $ #{} :a :b
-              :nested $ {} $ :count 4
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ Map Tag ApiSampleField
-            :features :js-ffi
-        'sample-api-target $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn sample-api-target ()
-            {}
-              :user $ {} (:score 5) (:level 2)
-              :items $ [] 1 7 8 9
-              :flags $ #{} :b :c
-              :nested $ {} (:count 10) (:bonus 3)
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ Map Tag ApiSampleField
-            :features :js-ffi
-        'sample-store-a $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn sample-store-a ()
-            {}
-              :user $ {} (:id 1) (:score 3)
-              :date $ {} (:year 2016) (:month 10)
-              :lit-0 1
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ Map Tag StoreSampleField
-            :features :js-ffi
-        'sample-store-b $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn sample-store-b ()
-            {}
-              :user $ {} (:id 1) (:score 9)
-              :date $ {} (:year 2017) (:month 11)
-              :lit-0 2
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ Map Tag StoreSampleField
-            :features :js-ffi
-        'test-api-roundtrip-summary $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-api-roundtrip-summary ()
-            let
-                base $ sample-api-base
-                target $ sample-api-target
-                changes $ diff-twig base target $ {}
-                patched $ expect-map (patch-twig base changes) "|roundtrip probe expected a Map"
-                user $ expect-map
-                  .unwrap $ get patched :user
-                  , "|API roundtrip probe expected original field containers"
-                items $ expect-list
-                  .unwrap $ get patched :items
-                  , "|API roundtrip probe expected original field containers"
-                flags $ expect-set
-                  .unwrap $ get patched :flags
-                  , "|API roundtrip probe expected original field containers"
-                nested $ expect-map
-                  .unwrap $ get patched :nested
-                  , "|API roundtrip probe expected original field containers"
-                n0 $ expect-number
-                  .unwrap $ get user :score
-                  , "|roundtrip probe expected numeric fields"
-                n1 $ expect-number
-                  .unwrap $ .get items 2
-                  , "|roundtrip probe expected numeric fields"
-                n2 $ expect-number
-                  .unwrap $ get nested :count
-                  , "|roundtrip probe expected numeric fields"
-                n3 $ expect-number
-                  .unwrap $ get nested :bonus
-                  , "|roundtrip probe expected numeric fields"
-              &+ (.len patched)
-                &+ n0 $ &+ (.len items)
-                  &+ n1 $ &+
-                    if (.includes? flags :c) 10 0
-                    &+ n2 n3
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-app-twig-roundtrip-summary $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-app-twig-roundtrip-summary ()
-            let
-                old-twig $ twig-container $ sample-store-a
-                new-twig $ twig-container $ sample-store-b
-                changes $ diff-twig old-twig new-twig $ {}
-                patched $ expect-map (patch-twig old-twig changes) "|roundtrip probe expected a Map"
-                card $ expect-map
-                  .unwrap $ get patched :card
-                  , "|app roundtrip probe expected a card Map"
-                user $ expect-map
-                  .unwrap $ get card :user
-                  , "|app roundtrip probe expected user and date Maps"
-                date $ expect-map
-                  .unwrap $ get card :date
-                  , "|app roundtrip probe expected user and date Maps"
-                n0 $ expect-number
-                  .unwrap $ get patched :lit-0
-                  , "|roundtrip probe expected numeric fields"
-                n1 $ expect-number
-                  .unwrap $ get user :score
-                  , "|roundtrip probe expected numeric fields"
-                n2 $ expect-number
-                  .unwrap $ get date :year
-                  , "|roundtrip probe expected numeric fields"
-                n3 $ expect-number
-                  .unwrap $ get date :month
-                  , "|roundtrip probe expected numeric fields"
-              &+ (.len patched)
-                &+ (.len card)
-                  &+ n0 $ &+ n1 $ &+ n2 n3
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :state)
-        'test-arg-order $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-arg-order (a b)
-            if (empty? b) 1 0
-          :examples $ []
-          :schema $ quote $ Fn Dynamic Dynamic (-> Number) (:features :js-ffi)
-        'test-arg-order-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-arg-order-call ()
-            test-arg-order 1 $ []
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-diff-identical $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-diff-identical ()
-            diff-twig 1 1 $ {}
-          :examples $ []
-          :schema $ quote $ Fn
-            -> $ List recollect.schema/change-op
-            :features :js-ffi
-        'test-diff-identical-empty $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-diff-identical-empty ()
-            if
-              empty? $ diff-twig 1 1 $ {}
-              , 1 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-empty-list $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-empty-list ()
-            if
-              empty? $ []
-              , 1 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-empty-map $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-empty-map ()
-            if
-              empty? $ {}
-              , 1 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-empty-recur-guard $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-empty-recur-guard (xs)
-            if (empty? xs) 1 $ recur xs
-          :examples $ []
-          :schema $ quote $ Fn Dynamic (-> Number) (:features :js-ffi)
-        'test-empty-recur-guard-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-empty-recur-guard-call ()
-            test-empty-recur-guard $ []
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-empty-recur-list $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-empty-recur-list (xs)
-            if (empty? xs) 1 $ recur $ .rest xs
-          :examples $ []
-          :schema $ quote $ Fn (List T) (-> Number) (:generics T)
-        'test-empty-recur-list-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-empty-recur-list-call ()
-            test-empty-recur-list $ []
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-identical $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-identical ()
-            if (identical? 1 1) 1 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-list-arg-kind $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-list-arg-kind (a b)
-            if (list? b) 1 0
-          :examples $ []
-          :schema $ quote $ Fn Dynamic Dynamic (-> Number) (:features :js-ffi) (:open :reflect)
-        'test-list-arg-kind-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-list-arg-kind-call ()
-            test-list-arg-kind 1 $ []
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-list-empty-proc $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-list-empty-proc (a b)
-            if (.empty? b) 1 0
-          :examples $ []
-          :schema $ quote $ Fn A (List T) (-> Number) (:generics A T)
-        'test-list-empty-proc-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-list-empty-proc-call ()
-            test-list-empty-proc 1 $ []
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-list-match-empty $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-list-match-empty ()
-            match
-              destruct-list $ []
-              (:none) 1
-              (:some c0 cs) 2
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-list-match-pair $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-list-match-pair ()
-            match
-              destruct-list $ [] 3 4
-              (:none) 0
-              (:some c0 cs) c0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-loop-empty $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-loop-empty (base changes)
-            match (destruct-list changes)
-              (:none) base
-              (:some c0 cs) (recur base cs)
-          :examples $ []
-          :schema $ quote $ Fn Number (List Number) (-> Number) (:features :js-ffi)
-        'test-loop-empty-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-loop-empty-call ()
-            test-loop-empty 1 $ []
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-map-assoc-op $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-map-assoc-op ()
-            let
-                base $ {} $ :a 1
-                patched $ expect-map (patch-map-set base :b 4) "|patch probe expected a Map"
-                value0 $ expect-number
-                  .unwrap $ get patched :b
-                  , "|patch probe expected numeric map values"
-              &+ (.len patched) value0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-map-patch $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-map-patch ()
-            let
-                a $ {} (:a 1) (:b 2)
-                b $ {} (:a 1) (:b 3) (:c 4)
-                changes $ diff-twig a b $ {}
-                patched $ expect-map (patch-twig a changes) "|patch probe expected a Map"
-                value0 $ expect-number
-                  .unwrap $ get patched :b
-                  , "|patch probe expected numeric map values"
-                value1 $ expect-number
-                  .unwrap $ get patched :c
-                  , "|patch probe expected numeric map values"
-              &+ (.len patched) (&+ value0 value1)
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-map-patch2 $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-map-patch2 ()
-            let
-                a $ {} (:a 1) (:b 2)
-                b $ {} (:a 1) (:b 3) (:c 4)
-                changes $ diff-twig a b $ {}
-                patched $ expect-map (patch-twig a changes) "|patch probe expected a Map"
-              .len patched
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-num-order $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-num-order (a b) (if true b 0)
-          :examples $ []
-          :schema $ quote $ Fn Number Number (-> Number)
-        'test-num-order-call $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-num-order-call () (test-num-order 1 2)
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-patch-empty $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-patch-empty ()
-            patch-twig 1 $ assert-type ([]) (List recollect.schema/change-op)
-          :examples $ []
-          :schema $ quote $ Fn (-> Dynamic) (:features :js-ffi)
-        'test-patch-one-assoc $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-patch-one-assoc ()
-            let
-                base $ {} $ :a 1
-                patched $ expect-map
-                  patch-one base $ schema/change-op :assoc :b 4
-                  , "|patch probe expected a Map"
-                value0 $ expect-number
-                  .unwrap $ get patched :b
-                  , "|patch probe expected numeric map values"
-              &+ (.len patched) value0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-scalar-change $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-scalar-change ()
-            patch-twig 1 $ diff-twig 1 2 $ {}
-          :examples $ []
-          :schema $ quote $ Fn (-> Dynamic) (:features :js-ffi)
-        'test-scalar-stable $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-scalar-stable ()
-            patch-twig 1 $ diff-twig 1 1 $ {}
-          :examples $ []
-          :schema $ quote $ Fn (-> Dynamic) (:features :js-ffi)
-        'test-set-patch $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-set-patch ()
-            let
-                a $ {} $ :a (#{} 1 2 3)
-                b $ {} $ :a (#{} 2 3 4)
-                changes $ diff-twig a b $ {}
-                patched $ expect-map (patch-twig a changes) "|collection probe expected a Map"
-                s $ expect-set
-                  .unwrap $ get patched :a
-                  , "|collection probe expected the original member container"
-              &+ (.len s)
-                if (.includes? s 4) 10 0
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-        'test-tuple-patch $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-tuple-patch ()
-            let
-                a $ :: :a 1 2
-                b $ :: :a 1 3
-                changes $ diff-twig a b $ {}
-                patched $ patch-twig a changes
-              if (enum? patched)
-                expect-number (&enum:nth patched 2) "|tuple probe expected a numeric payload"
-                raise "|tuple probe expected an Enum"
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:open :decode)
-        'test-vector-append-op $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-vector-append-op ()
-            let
-                base $ [] 1 2
-                patched $ patch-vector-append base $ [] 3 4
-              &+ (.len patched)
-                &+
-                  .unwrap $ .get patched 2
-                  .unwrap $ .get patched 3
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-vector-drop-op $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-vector-drop-op ()
-            let
-                base $ [] 1 2 3 4
-                patched $ patch-vector-drop base 2
-              &+ (.len patched)
-                .unwrap $ .get patched 1
-          :examples $ []
-          :schema $ quote $ Fn (-> Number) (:features :js-ffi)
-        'test-vector-patch $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn test-vector-patch ()
-            let
-                a $ {} $ :a ([] 1 2 3 4)
-                b $ {} $ :a ([] 1 6 7 8)
-                changes $ diff-twig a b $ {}
-                patched $ expect-map (patch-twig a changes) "|collection probe expected a Map"
-                xs $ expect-list
-                  .unwrap $ get patched :a
-                  , "|collection probe expected the original member container"
-                n0 $ expect-number
-                  .unwrap $ .get xs 1
-                  , "|vector probe expected numeric members"
-                n1 $ expect-number
-                  .unwrap $ .get xs 2
-                  , "|vector probe expected numeric members"
-                n2 $ expect-number
-                  .unwrap $ .get xs 3
-                  , "|vector probe expected numeric members"
-              &+ (.len xs)
-                &+ n0 $ &+ n1 n2
-          :examples $ []
-          :schema $ quote $ Fn (-> Number)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.wasm-test
-          :require
-            recollect.diff :refer $ diff-twig diff-map wrap-pick diff-map-step diff-twig-iterate
-            recollect.patch :refer $ patch-twig patch-one patch-map patch-map-set patch-vector-append patch-vector-drop
-            recollect.app.twig.container :refer $ twig-container
-            recollect.util :refer $ literal?
-            recollect.schema :as schema
