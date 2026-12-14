@@ -8,11 +8,11 @@
     "test": "yarn test:calcit && yarn test:js"
   },
   "dependencies": {
-    "@calcit/procs": "0.62.0-rc.1"
+    "@calcit/procs": "0.62.0"
   },
   "devDependencies": {
     "bottom-tip": "^0.1.5",
     "vite": "^8.3.1"
   },
-  "version": "0.4.0"
+  "version": "0.4.1"
 }
