@@ -8,7 +8,7 @@
     "test": "yarn test:calcit && yarn test:js"
   },
   "dependencies": {
-    "@calcit/procs": "0.65.0-rc.1"
+    "@calcit/procs": "0.66.0-rc.4"
   },
   "devDependencies": {
     "bottom-tip": "^0.1.5",
