@@ -89,37 +89,37 @@
               div
                 {} $ :style style-line
                 render-button "|Change lit-0" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :lit-0 n
                 space-x 8
                 render-button "|Change lit-1" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :lit-1 n
               div
                 {} $ :style style-line
                 render-button "|Change map-0" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :map-0 n
                 space-x 8
                 render-button "|Remove map-0" $ ButtonAction :direct $ recollect.app.updater/Op :map-0-rm
               div
                 {} $ :style style-line
                 render-button "|Change vec-0" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :vec-0 n
                 space-x 8
                 render-button "|Remove vec-0" $ ButtonAction :direct $ recollect.app.updater/Op :vec-0-rm
               div
                 {} $ :style style-line
                 render-button "|Change vec-0" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :vec-0 n
                 space-x 8
                 render-button "|Change vec-0 remove" $ ButtonAction :direct $ recollect.app.updater/Op :vec-0-rm
               div
                 {} $ :style style-line
                 render-button "|Change set-0" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :set-0 n
                 space-x 8
                 render-button "|Change set-0 remove" $ ButtonAction :direct $ recollect.app.updater/Op :set-0-rm
@@ -129,14 +129,14 @@
               div
                 {} $ :style style-line
                 render-button "|Change types" $ ButtonAction :random $ fn (n)
-                  hint-fn $ Fn Number $ -> recollect.app.updater/Op
+                  fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :types n
           :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
         'on-click $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-click (action)
             fn (e dispatch!)
-              hint-fn $ Fn respo.schema/RespoEvent
+              fn-type $ Fn respo.schema/RespoEvent
                 Fn recollect.app.updater/Op $ -> Unit
                 -> Unit
                 :features :js-ffi
