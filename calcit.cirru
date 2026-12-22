@@ -258,7 +258,20 @@
             :set-0 $ List Number
             :month Number
             :kind-num Number
+            :impls ToTwigVal
           :schema $ quote StructDef
+        'DemoStore-ToTwigVal $ %{} 'CodeEntry (:doc "|ToTwigVal projection for DemoStore")
+          :code $ quote $ defimpl DemoStore ToTwigVal
+            .to-twig-val $ fn (store)
+              twig-fields $ []
+                twig-field :lit-0 $ TwigVal :number $ :lit-0 store
+                twig-field :lit-1 $ TwigVal :number $ :lit-1 store
+                twig-field :map-0 $ twig-tag-num-map $ :map-0 store
+                twig-field :vec-0 $ twig-num-list $ :vec-0 store
+                twig-field :set-0 $ twig-num-list $ :set-0 store
+                twig-field :month $ TwigVal :number $ :month store
+                twig-field :kind-num $ TwigVal :number $ :kind-num store
+          :schema $ quote Impl
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the demo app, bound to the :dispatch-op type slot."
           :code $ quote $ defenum Op
@@ -276,29 +289,7 @@
           :schema $ quote EnumDef
         'demo-store->twig-val $ %{} 'CodeEntry
           :doc "|Project closed DemoStore into a closed TwigVal tree for diffing and syncing"
-          :code $ quote $ defn demo-store->twig-val (store)
-            let
-                map-entries-list $ .fold
-                  map-entries $ :map-0 store
-                  assert-type ([]) (List TwigEntry)
-                  fn (acc entry)
-                    conj acc $ twig-entry-tag
-                      to-string $ :key entry
-                      TwigVal :number $ :value entry
-                vec-vals $ nums->twig-list (:vec-0 store) 0
-                  &list:count $ :vec-0 store
-                  []
-                set-vals $ nums->twig-list (:set-0 store) 0
-                  &list:count $ :set-0 store
-                  []
-              TwigVal :map $ []
-                twig-entry-tag |lit-0 $ TwigVal :number $ :lit-0 store
-                twig-entry-tag |lit-1 $ TwigVal :number $ :lit-1 store
-                twig-entry-tag |map-0 $ TwigVal :map map-entries-list
-                twig-entry-tag |vec-0 $ TwigVal :list vec-vals
-                twig-entry-tag |set-0 $ TwigVal :list set-vals
-                twig-entry-tag |month $ TwigVal :number $ :month store
-                twig-entry-tag |kind-num $ TwigVal :number $ :kind-num store
+          :code $ quote $ defn demo-store->twig-val (store) (.to-twig-val store)
           :schema $ quote $ Fn DemoStore (-> TwigVal)
         'initial-store $ %{} 'CodeEntry (:doc "|Construct the initial closed DemoStore")
           :code $ quote $ defn initial-store ()
@@ -312,12 +303,6 @@
                   assert-type ([] 1 2) (List Number)
                   , :month 1 :kind-num 0
           :schema $ quote $ Fn (-> DemoStore)
-        'nums->twig-list $ %{} 'CodeEntry (:doc "|Convert List Number into List TwigVal")
-          :code $ quote $ defn nums->twig-list (xs idx len acc)
-            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
-              TwigVal :number $ &list:nth xs idx
-          :schema $ quote $ Fn (List Number) Number Number (List TwigVal)
-            -> $ List TwigVal
         'updater $ %{} 'CodeEntry
           :doc "|Pure closed state updater for the Recollect demo app"
           :code $ quote $ defn updater (store op)
@@ -371,9 +356,29 @@
             :tags $ #{} :unit
       :ns $ %{} 'NsEntry $ :code
         quote $ ns recollect.app.updater $ :require
-          recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag
+          recollect.edn-diff :refer $ TwigVal ToTwigVal twig-field twig-fields twig-num-list twig-tag-num-map
     'recollect.edn-diff $ %{} 'FileEntry
       :defs $ {}
+        'EdnTwig $ %{} 'CodeEntry
+          :doc "|Nominal wrapper equipping a closed EdnValue with ToTwigVal"
+          :code $ quote $ defstruct EdnTwig (:value EdnValue) (:impls ToTwigVal)
+          :schema $ quote StructDef
+        'EdnTwig-ToTwigVal $ %{} 'CodeEntry
+          :doc "|ToTwigVal implementation for EdnTwig via pure closed match on EdnValue"
+          :code $ quote $ defimpl EdnTwig ToTwigVal
+            .to-twig-val $ fn (self)
+              edn-value->twig-val $ :value self
+          :schema $ quote Impl
+        'ToTwigKey $ %{} 'CodeEntry
+          :doc "|Closed static-core trait for projecting a nominal key into a TwigKey"
+          :code $ quote $ deftrait ToTwigKey
+            .to-twig-key $ Fn Self $ -> recollect.edn-diff/TwigKey
+          :schema $ quote Trait
+        'ToTwigVal $ %{} 'CodeEntry
+          :doc "|Closed static-core trait for projecting a nominal value into a TwigVal"
+          :code $ quote $ deftrait ToTwigVal
+            .to-twig-val $ Fn Self $ -> recollect.edn-diff/TwigVal
+          :schema $ quote Trait
         'TwigChange $ %{} 'CodeEntry
           :doc "|Closed incremental diff operation targeting recollect wire patches"
           :code $ quote $ defenum TwigChange (:replace recollect.edn-diff/TwigVal) (:assoc recollect.edn-diff/TwigKey recollect.edn-diff/TwigVal)
@@ -387,8 +392,16 @@
           :schema $ quote StructDef
         'TwigKey $ %{} 'CodeEntry
           :doc "|Closed map key representation for recollect.edn-diff"
-          :code $ quote $ defenum TwigKey (:tag String) (:string String) (:number Number)
+          :code $ quote $ defenum TwigKey (:tag String) (:string String) (:number Number) (:impls ToTwigKey ToTwigVal)
           :schema $ quote EnumDef
+        'TwigKey-ToTwigKey $ %{} 'CodeEntry (:doc "|Identity ToTwigKey implementation for TwigKey")
+          :code $ quote $ defimpl TwigKey ToTwigKey
+            .to-twig-key $ fn (self) self
+          :schema $ quote Impl
+        'TwigKey-ToTwigVal $ %{} 'CodeEntry
+          :doc "|ToTwigVal implementation projecting TwigKey into scalar TwigVal"
+          :code $ quote $ defimpl TwigKey ToTwigVal (.to-twig-val twig-key->twig-val)
+          :schema $ quote Impl
         'TwigPatchError $ %{} 'CodeEntry
           :doc "|Structured closed patch error for try-patch-twig-val"
           :code $ quote $ defenum TwigPatchError (:type-mismatch String String) (:missing-key recollect.edn-diff/TwigKey) (:invalid-index Number Number) (:invalid-drop Number Number)
@@ -398,7 +411,15 @@
           :code $ quote $ defenum TwigVal (:nil) (:bool Bool) (:number Number) (:string String) (:tag String)
             :list $ List recollect.edn-diff/TwigVal
             :map $ List recollect.edn-diff/TwigEntry
+            :impls ToTwigVal
           :schema $ quote EnumDef
+        'TwigVal-ToTwigVal $ %{} 'CodeEntry (:doc "|Identity ToTwigVal implementation for TwigVal")
+          :code $ quote $ defimpl TwigVal ToTwigVal
+            .to-twig-val $ fn (self) self
+          :schema $ quote Impl
+        'bool->twig-val $ %{} 'CodeEntry (:doc "|Convert Bool into TwigVal :bool")
+          :code $ quote $ defn bool->twig-val (b) (TwigVal :bool b)
+          :schema $ quote $ Fn Bool (-> TwigVal)
         'collect-added-entries $ %{} 'CodeEntry
           :doc "|Collect entries present in new-entries whose key is absent in old-entries"
           :code $ quote $ defn collect-added-entries (old-entries new-entries idx total acc)
@@ -653,7 +674,8 @@
               _ $ Result :err "|Expected tag, string, or number key in EdnValue"
           :schema $ quote $ Fn EdnValue
             -> $ Result TwigKey String
-        'edn->twig-val $ %{} 'CodeEntry (:doc "|Decode a closed EdnValue into a TwigVal")
+        'edn->twig-val $ %{} 'CodeEntry
+          :doc "|Decode a closed EdnValue into a TwigVal using exhaustive pattern matching"
           :code $ quote $ defn edn->twig-val (v)
             match v
               (:nil)
@@ -666,12 +688,22 @@
                 Result :ok $ TwigVal :string s
               (:tag t)
                 Result :ok $ TwigVal :tag t
+              (:symbol s)
+                Result :ok $ TwigVal :string s
               (:list xs)
                 match
                   edn-list->twig-vals xs 0 (&list:count xs) ([])
                   (:ok vals)
                     Result :ok $ TwigVal :list vals
                   (:err msg) (Result :err msg)
+              (:set xs)
+                let
+                    items $ .to-list xs
+                  match
+                    edn-list->twig-vals items 0 (&list:count items) ([])
+                    (:ok vals)
+                      Result :ok $ TwigVal :list vals
+                    (:err msg) (Result :err msg)
               (:map m)
                 let
                     pairs $ map-entries m
@@ -680,7 +712,6 @@
                     (:ok entries)
                       Result :ok $ TwigVal :map entries
                     (:err msg) (Result :err msg)
-              _ $ Result :err "|Unsupported EdnValue variant for TwigVal"
           :schema $ quote $ Fn EdnValue
             -> $ Result TwigVal String
         'edn-list->twig-vals $ %{} 'CodeEntry
@@ -694,6 +725,13 @@
                 (:err msg) (Result :err msg)
           :schema $ quote $ Fn (List EdnValue) Number Number (List TwigVal)
             -> $ Result (List TwigVal) String
+        'edn-list->twig-vals-total $ %{} 'CodeEntry
+          :doc "|Indexed loop converting List EdnValue into List TwigVal infallibly"
+          :code $ quote $ defn edn-list->twig-vals-total (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              edn-value->twig-val $ &list:nth xs idx
+          :schema $ quote $ Fn (List EdnValue) Number Number (List TwigVal)
+            -> $ List TwigVal
         'edn-map-entries->twig-entries $ %{} 'CodeEntry (:doc "|Decode EdnValue map entries into List TwigEntry")
           :code $ quote $ defn edn-map-entries->twig-entries (pairs idx len acc)
             if (&>= idx len) (Result :ok acc)
@@ -712,6 +750,18 @@
             List $ MapEntry EdnValue EdnValue
             , Number Number (List TwigEntry)
               -> $ Result (List TwigEntry) String
+        'edn-map-entries->twig-entries-total $ %{} 'CodeEntry
+          :doc "|Indexed loop converting EdnValue map entries into List TwigEntry infallibly"
+          :code $ quote $ defn edn-map-entries->twig-entries-total (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+                tk $ unique-twig-key acc $ edn-value->twig-key (:key entry)
+                tv $ edn-value->twig-val $ :value entry
+              recur pairs (&+ idx 1) len $ conj acc $ TwigEntry :key tk :val tv
+          :schema $ quote $ Fn
+            List $ MapEntry EdnValue EdnValue
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
         'edn-set->twig-keys $ %{} 'CodeEntry
           :doc "|Decode a list of EdnValue keys into List TwigKey"
           :code $ quote $ defn edn-set->twig-keys (items idx len acc)
@@ -723,6 +773,76 @@
                 (:err msg) (Result :err msg)
           :schema $ quote $ Fn (List EdnValue) Number Number (List TwigKey)
             -> $ Result (List TwigKey) String
+        'edn-value->twig-key $ %{} 'CodeEntry
+          :doc "|Total closed conversion from EdnValue into TwigKey without runtime predicates"
+          :code $ quote $ defn edn-value->twig-key (k)
+            match k
+              (:tag name) (TwigKey :tag name)
+              (:string s) (TwigKey :string s)
+              (:number n) (TwigKey :number n)
+              (:symbol s) (TwigKey :string s)
+              (:nil) (TwigKey :string |nil)
+              (:bool b)
+                TwigKey :string $ if b |true |false
+              (:list _)
+                TwigKey :string $ edn:format k
+              (:set _)
+                TwigKey :string $ edn:format k
+              (:map _)
+                TwigKey :string $ edn:format k
+          :schema $ quote $ Fn EdnValue (-> TwigKey)
+        'edn-value->twig-val $ %{} 'CodeEntry
+          :doc "|Total closed conversion from EdnValue into TwigVal using pure pattern matching"
+          :code $ quote $ defn edn-value->twig-val (v)
+            match v
+              (:nil) (TwigVal :nil)
+              (:bool b) (TwigVal :bool b)
+              (:number n) (TwigVal :number n)
+              (:string s) (TwigVal :string s)
+              (:tag t) (TwigVal :tag t)
+              (:symbol s) (TwigVal :string s)
+              (:list xs)
+                TwigVal :list $ edn-list->twig-vals-total xs 0 (&list:count xs) ([])
+              (:set xs)
+                let
+                    items $ .to-list xs
+                  TwigVal :list $ edn-list->twig-vals-total items 0 (&list:count items) ([])
+              (:map m)
+                let
+                    pairs $ map-entries m
+                  TwigVal :map $ edn-map-entries->twig-entries-total pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn EdnValue (-> TwigVal)
+          :tests $ [] $ %{} 'TestEntry (:name |closed-edn-and-edntwig-conversion)
+            :code $ quote $ let
+                sample $ EdnValue :map $ {}
+                    EdnValue :tag |sym
+                    EdnValue :symbol |demo-sym
+                  (EdnValue :tag |items)
+                    EdnValue :set $ #{} $ EdnValue :number 4
+                  (EdnValue :string |k) (EdnValue :bool true)
+                  (EdnValue :number 1) (EdnValue :nil)
+                decoded $ .unwrap $ edn->twig-val sample
+                total $ edn-value->twig-val sample
+                wrapped $ .to-twig-val $ EdnTwig :value sample
+                non-scalar-key-edn $ EdnValue :map $ {}
+                    EdnValue :bool true
+                    EdnValue :string |flag-key
+                colliding-edn $ EdnValue :map $ {}
+                    EdnValue :bool true
+                    EdnValue :string |from-bool
+                  (EdnValue :string |true) (EdnValue :string |from-str)
+                colliding-twig $ edn-value->twig-val colliding-edn
+                empty-map $ TwigVal :map $ []
+                colliding-patched $ patch-twig-val empty-map $ diff-twig-val empty-map colliding-twig
+              assert= true $ twig-val= decoded total
+              assert= true $ twig-val= total wrapped
+              assert= true $ .err? $ edn->twig-val non-scalar-key-edn
+              assert= true $ twig-val= (edn-value->twig-val non-scalar-key-edn)
+                TwigVal :map $ [] $ twig-entry-str |true (TwigVal :string |flag-key)
+              assert= true $ twig-val= colliding-twig $ .unwrap
+                parse-twig-val $ format-twig-val colliding-twig
+              assert= true $ twig-val= colliding-twig colliding-patched
+            :tags $ #{} :unit
         'fmt-change-list $ %{} 'CodeEntry
           :doc "|Format List TwigChange into Cirru EDN expression strings"
           :code $ quote $ defn fmt-change-list (xs idx total acc)
@@ -934,6 +1054,12 @@
               recur xs ys (&+ idx 1) len
               , false
           :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
+        'num->twig-key $ %{} 'CodeEntry (:doc "|Convert Number into TwigKey :number")
+          :code $ quote $ defn num->twig-key (n) (TwigKey :number n)
+          :schema $ quote $ Fn Number (-> TwigKey)
+        'num->twig-val $ %{} 'CodeEntry (:doc "|Convert Number into TwigVal :number")
+          :code $ quote $ defn num->twig-val (n) (TwigVal :number n)
+          :schema $ quote $ Fn Number (-> TwigVal)
         'parse-patch-frame $ %{} 'CodeEntry
           :doc "|Parse a Cirru EDN patch frame formatted by format-patch-frame into Result (List TwigChange) String"
           :code $ quote $ defn parse-patch-frame (frame)
@@ -1050,6 +1176,12 @@
                   _ $ Result :err $ TwigPatchError :type-mismatch |list (twig-val-kind tree)
           :schema $ quote $ Fn TwigVal TwigChange
             -> $ Result TwigVal TwigPatchError
+        'str->twig-key $ %{} 'CodeEntry (:doc "|Convert String into TwigKey :string")
+          :code $ quote $ defn str->twig-key (s) (TwigKey :string s)
+          :schema $ quote $ Fn String (-> TwigKey)
+        'str->twig-val $ %{} 'CodeEntry (:doc "|Convert String into TwigVal :string")
+          :code $ quote $ defn str->twig-val (s) (TwigVal :string s)
+          :schema $ quote $ Fn String (-> TwigVal)
         'strip-edn-wrapper $ %{} 'CodeEntry
           :doc "|Strip optional leading/trailing newlines and top-level `do ` emitted by format-cirru-edn"
           :code $ quote $ defn strip-edn-wrapper (raw)
@@ -1073,6 +1205,18 @@
                 &str:slice s2 3 n2
                 , s2
           :schema $ quote $ Fn String (-> String)
+        'sym->twig-val $ %{} 'CodeEntry (:doc "|Convert Symbol into TwigVal :string")
+          :code $ quote $ defn sym->twig-val (s)
+            TwigVal :string $ to-string s
+          :schema $ quote $ Fn Symbol (-> TwigVal)
+        'tag->twig-key $ %{} 'CodeEntry (:doc "|Convert Tag into TwigKey :tag")
+          :code $ quote $ defn tag->twig-key (k)
+            TwigKey :tag $ to-string k
+          :schema $ quote $ Fn Tag (-> TwigKey)
+        'tag->twig-val $ %{} 'CodeEntry (:doc "|Convert Tag into TwigVal :tag")
+          :code $ quote $ defn tag->twig-val (t)
+            TwigVal :tag $ to-string t
+          :schema $ quote $ Fn Tag (-> TwigVal)
         'test! $ %{} 'CodeEntry
           :doc "|Cross-backend Native/JS/WASM closed TwigVal roundtrip test entry"
           :code $ quote $ defn test! ()
@@ -1090,6 +1234,18 @@
                 bad $ try-patch-twig-val old $ []
                   TwigChange :update (TwigKey :tag |missing)
                     TwigChange :replace $ TwigVal :number 0
+                projected $ twig-fields $ []
+                  twig-field :name $ str->twig-val |Ada
+                  twig-field :score $ num->twig-val 42
+                  twig-field :active? $ bool->twig-val true
+                  twig-field :role $ tag->twig-val :admin
+                  twig-field :extra $ twig-opt $ Some
+                    EdnTwig :value $ EdnValue :symbol |ready
+                  twig-field :keys $ twig-list $ []
+                    to-twig-key $ TwigKey :tag |k
+                  twig-field :dict $ twig-map $ {}
+                      TwigKey :tag |a
+                      TwigVal :number 1
               if
                 not $ twig-val= updated patched
                 raise |closed-diff-and-patch-roundtrip
@@ -1099,8 +1255,83 @@
                   TwigPatchError :missing-key $ TwigKey :tag |missing
                 raise |atomic-patch-error-reported
                 , &unit
+              if
+                not $ twig-val= projected $ to-twig-val projected
+                raise |typed-to-twig-val-roundtrip
+                , &unit
               , &unit
           :schema $ quote $ Fn (-> Unit)
+        'to-twig-key $ %{} 'CodeEntry (:doc "|Project any ToTwigKey value into a TwigKey")
+          :code $ quote $ defn to-twig-key (k) (.to-twig-key k)
+          :schema $ quote $ Fn T (-> TwigKey) (:generics T)
+            :where $ T ToTwigKey
+          :tests $ [] $ %{} 'TestEntry (:name |key-traits-and-scalars)
+            :code $ quote $ let
+                tk $ TwigKey :tag |name
+                sk $ str->twig-key |row-1
+                nk $ num->twig-key 42
+                from-tag $ tag->twig-key :status
+              assert= true $ twig-key= tk $ to-twig-key tk
+              assert= true $ twig-key= tk $ .to-twig-key tk
+              assert= true $ twig-key= (TwigKey :tag |status) from-tag
+              assert= true $ twig-key= (TwigKey :string |row-1) sk
+              assert= true $ twig-key= (TwigKey :number 42) nk
+            :tags $ #{} :unit
+        'to-twig-val $ %{} 'CodeEntry (:doc "|Project any ToTwigVal value into a TwigVal")
+          :code $ quote $ defn to-twig-val (v) (.to-twig-val v)
+          :schema $ quote $ Fn T (-> TwigVal) (:generics T)
+            :where $ T ToTwigVal
+          :tests $ [] $ %{} 'TestEntry (:name |val-traits-containers-and-scalars)
+            :code $ quote $ let
+                tv $ TwigVal :string |hello
+                tk $ TwigKey :tag |ready
+                opt-none $ assert-type None $ Option TwigVal
+                opt-some $ Some tv
+                lst $ twig-list $ [] tk (TwigKey :number 7)
+                st $ twig-set $ #{} (TwigKey :string |x)
+                mp $ twig-map $ {} (tk tv)
+                mp-tag $ twig-map-tag $ {} (:k tv)
+                mp-str $ twig-map-str $ {}
+                  |id $ TwigKey :number 9
+                mp-num $ twig-map-num $ {} (1 tk)
+                built $ twig-fields $ []
+                  twig-field :unit $ unit->twig-val &unit
+                  twig-field :flag $ bool->twig-val true
+                  twig-field :count $ num->twig-val 3
+                  twig-field :label $ str->twig-val |ok
+                  twig-field :kind $ tag->twig-val :active
+                  twig-field :sym $ sym->twig-val $ quote alpha
+                  twig-field :opt-b $ twig-opt-bool $ Some false
+                  twig-field :opt-n $ twig-opt-num $ Some 12
+                  twig-field :opt-t $ twig-opt-tag $ Some :done
+              assert= true $ twig-val= tv $ to-twig-val tv
+              assert= true $ twig-val= (TwigVal :tag |ready) (.to-twig-val tk)
+              assert= true $ twig-val= (TwigVal :nil) (twig-opt opt-none)
+              assert= true $ twig-val= tv $ twig-opt opt-some
+              assert= true $ twig-val= lst $ TwigVal :list
+                [] (TwigVal :tag |ready) (TwigVal :number 7)
+              assert= true $ twig-val= st $ TwigVal :list
+                [] $ TwigVal :string |x
+              assert= true $ twig-val= mp $ TwigVal :map
+                [] $ twig-entry-tag |ready tv
+              assert= true $ twig-val= mp-tag $ TwigVal :map
+                [] $ twig-entry-tag |k tv
+              assert= true $ twig-val= mp-str $ TwigVal :map
+                [] $ twig-entry-str |id $ TwigVal :number 9
+              assert= true $ twig-val= mp-num $ TwigVal :map
+                [] $ twig-entry-num 1 $ TwigVal :tag |ready
+              assert= true $ twig-val= built $ TwigVal :map
+                []
+                  twig-entry-tag |unit $ TwigVal :nil
+                  twig-entry-tag |flag $ TwigVal :bool true
+                  twig-entry-tag |count $ TwigVal :number 3
+                  twig-entry-tag |label $ TwigVal :string |ok
+                  twig-entry-tag |kind $ TwigVal :tag |active
+                  twig-entry-tag |sym $ TwigVal :string |alpha
+                  twig-entry-tag |opt-b $ TwigVal :bool false
+                  twig-entry-tag |opt-n $ TwigVal :number 12
+                  twig-entry-tag |opt-t $ TwigVal :tag |done
+            :tags $ #{} :unit
         'try-patch-twig-val $ %{} 'CodeEntry
           :doc "|Apply a batch of TwigChange operations atomically, returning Result TwigVal TwigPatchError"
           :code $ quote $ defn try-patch-twig-val (tree changes)
@@ -1148,6 +1379,17 @@
                 (:err err) (Result :err err)
           :schema $ quote $ Fn TwigVal (List TwigChange) Number Number
             -> $ Result TwigVal TwigPatchError
+        'twig-bool-list $ %{} 'CodeEntry (:doc "|Encode List Bool into TwigVal :list")
+          :code $ quote $ defn twig-bool-list (xs)
+            TwigVal :list $ twig-bool-list-loop xs 0 (&list:count xs) ([])
+          :schema $ quote $ Fn (List Bool) (-> TwigVal)
+        'twig-bool-list-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting List Bool into List TwigVal"
+          :code $ quote $ defn twig-bool-list-loop (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              TwigVal :bool $ &list:nth xs idx
+          :schema $ quote $ Fn (List Bool) Number Number (List TwigVal)
+            -> $ List TwigVal
         'twig-entries->edn-map $ %{} 'CodeEntry
           :doc "|Convert List TwigEntry into Map EdnValue EdnValue"
           :code $ quote $ defn twig-entries->edn-map (entries idx len acc)
@@ -1191,6 +1433,64 @@
           :code $ quote $ defn twig-entry-tag (k v)
             TwigEntry :key (TwigKey :tag k) :val v
           :schema $ quote $ Fn String TwigVal (-> TwigEntry)
+        'twig-field $ %{} 'CodeEntry
+          :doc "|Construct a TwigEntry from a Tag field name and TwigVal"
+          :code $ quote $ defn twig-field (k v)
+            TwigEntry :key
+              TwigKey :tag $ to-string k
+              , :val v
+          :schema $ quote $ Fn Tag TwigVal (-> TwigEntry)
+        'twig-fields $ %{} 'CodeEntry
+          :doc "|Construct a TwigVal :map from an ordered list of TwigEntry fields"
+          :code $ quote $ defn twig-fields (entries) (TwigVal :map entries)
+          :schema $ quote $ Fn (List TwigEntry) (-> TwigVal)
+          :tests $ [] $ %{} 'TestEntry (:name |scalar-collections)
+            :code $ quote $ let
+                none-str $ assert-type None $ Option String
+                bools $ twig-bool-list $ [] true false
+                nums $ twig-num-list $ [] 1 2
+                strs $ twig-str-list $ [] |a |b
+                tags $ twig-tag-list $ [] :x :y
+                str-set $ twig-str-set $ #{} |only
+                num-set $ twig-num-set $ #{} 5
+                tag-set $ twig-tag-set $ #{} :z
+                tag-str $ twig-tag-str-map $ {} (:a |1)
+                tag-num $ twig-tag-num-map $ {} (:n 10)
+                str-str $ twig-str-str-map $ {} (|k |v)
+                num-str $ twig-num-str-map $ {} (1 |Ada)
+                num-opt $ twig-num-opt-str-map $ {}
+                  1 $ Some |Ada
+                  2 none-str
+                tree $ twig-fields $ [] (twig-field :bools bools) (twig-field :nums nums) (twig-field :strs strs) (twig-field :tags tags) (twig-field :str-set str-set) (twig-field :num-set num-set) (twig-field :tag-set tag-set) (twig-field :tag-str tag-str) (twig-field :tag-num tag-num) (twig-field :str-str str-str) (twig-field :num-str num-str) (twig-field :num-opt num-opt)
+              assert= true $ twig-val= bools $ TwigVal :list
+                [] (TwigVal :bool true) (TwigVal :bool false)
+              assert= true $ twig-val= nums $ TwigVal :list
+                [] (TwigVal :number 1) (TwigVal :number 2)
+              assert= true $ twig-val= strs $ TwigVal :list
+                [] (TwigVal :string |a) (TwigVal :string |b)
+              assert= true $ twig-val= tags $ TwigVal :list
+                [] (TwigVal :tag |x) (TwigVal :tag |y)
+              assert= true $ twig-val= str-set $ TwigVal :list
+                [] $ TwigVal :string |only
+              assert= true $ twig-val= num-set $ TwigVal :list
+                [] $ TwigVal :number 5
+              assert= true $ twig-val= tag-set $ TwigVal :list
+                [] $ TwigVal :tag |z
+              assert= true $ twig-val= tag-str $ TwigVal :map
+                [] $ twig-entry-tag |a $ TwigVal :string |1
+              assert= true $ twig-val= tag-num $ TwigVal :map
+                [] $ twig-entry-tag |n $ TwigVal :number 10
+              assert= true $ twig-val= str-str $ TwigVal :map
+                [] $ twig-entry-str |k $ TwigVal :string |v
+              assert= true $ twig-val= num-str $ TwigVal :map
+                [] $ twig-entry-num 1 $ TwigVal :string |Ada
+              assert= true $ twig-val= num-opt $ TwigVal :map
+                []
+                  twig-entry-num 1 $ TwigVal :string |Ada
+                  twig-entry-num 2 $ TwigVal :nil
+              assert= true $ twig-val= tree $ .unwrap
+                parse-twig-val $ format-twig-val tree
+            :tags $ #{} :unit
         'twig-key->edn $ %{} 'CodeEntry (:doc "|Convert a closed TwigKey into an EdnValue")
           :code $ quote $ defn twig-key->edn (k)
             match k
@@ -1198,6 +1498,14 @@
               (:string s) (EdnValue :string s)
               (:number n) (EdnValue :number n)
           :schema $ quote $ Fn TwigKey (-> EdnValue)
+        'twig-key->twig-val $ %{} 'CodeEntry
+          :doc "|Project a closed TwigKey into its corresponding scalar TwigVal"
+          :code $ quote $ defn twig-key->twig-val (k)
+            match k
+              (:tag t) (TwigVal :tag t)
+              (:string s) (TwigVal :string s)
+              (:number n) (TwigVal :number n)
+          :schema $ quote $ Fn TwigKey (-> TwigVal)
         'twig-key= $ %{} 'CodeEntry (:doc "|Structural equality on TwigKey")
           :code $ quote $ defn twig-key= (a b)
             match a
@@ -1214,6 +1522,12 @@
                   (:number kb) (&= ka kb)
                   _ false
           :schema $ quote $ Fn TwigKey TwigKey (-> Bool)
+        'twig-list $ %{} 'CodeEntry
+          :doc "|Encode List T (where T: ToTwigVal) into TwigVal :list"
+          :code $ quote $ defn twig-list (xs)
+            TwigVal :list $ twig-list-of-loop xs 0 (&list:count xs) ([])
+          :schema $ quote $ Fn (List T) (-> TwigVal) (:generics T)
+            :where $ T ToTwigVal
         'twig-list-concat $ %{} 'CodeEntry (:doc "|Concatenate two TwigVal lists")
           :code $ quote $ defn twig-list-concat (xs ys)
             twig-list-concat-loop ys 0 (&list:count ys) xs
@@ -1236,6 +1550,15 @@
             if (&>= idx keep-len) acc $ recur items (&+ idx 1) keep-len $ conj acc (&list:nth items idx)
           :schema $ quote $ Fn (List TwigVal) Number Number (List TwigVal)
             -> $ List TwigVal
+        'twig-list-of-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop projecting List T (where T: ToTwigVal) into List TwigVal"
+          :code $ quote $ defn twig-list-of-loop (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              .to-twig-val $ &list:nth xs idx
+          :schema $ quote $ Fn (List T) Number Number (List TwigVal)
+            -> $ List TwigVal
+            :generics T
+            :where $ T ToTwigVal
         'twig-list-set $ %{} 'CodeEntry (:doc "|Replace an element at index in a TwigVal list")
           :code $ quote $ defn twig-list-set (items target-idx v)
             twig-list-set-loop items target-idx v 0 (&list:count items) ([])
@@ -1255,6 +1578,14 @@
               recur xs ys (&+ idx 1) total
               , false
           :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
+        'twig-map $ %{} 'CodeEntry
+          :doc "|Encode Map K V (where K: ToTwigKey, V: ToTwigVal) into TwigVal :map"
+          :code $ quote $ defn twig-map (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-map-of-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map K V) (-> TwigVal) (:generics K V)
+            :where (K ToTwigKey) (V ToTwigVal)
         'twig-map-find $ %{} 'CodeEntry (:doc "|Find TwigVal by TwigKey inside a TwigEntry list")
           :code $ quote $ defn twig-map-find (entries k)
             twig-map-find-loop entries k 0 $ &list:count entries
@@ -1276,6 +1607,41 @@
               (:some _) true
               (:none) false
           :schema $ quote $ Fn (List TwigEntry) TwigKey (-> Bool)
+        'twig-map-num $ %{} 'CodeEntry
+          :doc "|Encode Map Number V (where V: ToTwigVal) into TwigVal :map"
+          :code $ quote $ defn twig-map-num (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-map-num-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map Number V) (-> TwigVal) (:generics V)
+            :where $ V ToTwigVal
+        'twig-map-num-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop projecting Map Number V entries into List TwigEntry"
+          :code $ quote $ defn twig-map-num-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-num (:key entry)
+                .to-twig-val $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry Number V
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+              :generics V
+              :where $ V ToTwigVal
+        'twig-map-of-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop projecting Map entries (where K: ToTwigKey, V: ToTwigVal) into List TwigEntry"
+          :code $ quote $ defn twig-map-of-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+                tk $ unique-twig-key acc $ .to-twig-key (:key entry)
+                tv $ .to-twig-val $ :value entry
+              recur pairs (&+ idx 1) len $ conj acc $ TwigEntry :key tk :val tv
+          :schema $ quote $ Fn
+            List $ MapEntry K V
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+              :generics K V
+              :where (K ToTwigKey) (V ToTwigVal)
         'twig-map-remove $ %{} 'CodeEntry (:doc "|Remove a key from a closed TwigEntry list")
           :code $ quote $ defn twig-map-remove (entries k)
             twig-map-remove-loop entries k 0 (&list:count entries) ([])
@@ -1337,6 +1703,122 @@
               recur (twig-map-remove entries k) removed (&+ idx 1) len
           :schema $ quote $ Fn (List TwigEntry) (List TwigKey) Number Number
             -> $ List TwigEntry
+        'twig-map-str $ %{} 'CodeEntry
+          :doc "|Encode Map String V (where V: ToTwigVal) into TwigVal :map"
+          :code $ quote $ defn twig-map-str (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-map-str-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map String V) (-> TwigVal) (:generics V)
+            :where $ V ToTwigVal
+        'twig-map-str-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop projecting Map String V entries into List TwigEntry"
+          :code $ quote $ defn twig-map-str-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-str (:key entry)
+                .to-twig-val $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry String V
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+              :generics V
+              :where $ V ToTwigVal
+        'twig-map-tag $ %{} 'CodeEntry
+          :doc "|Encode Map Tag V (where V: ToTwigVal) into TwigVal :map"
+          :code $ quote $ defn twig-map-tag (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-map-tag-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map Tag V) (-> TwigVal) (:generics V)
+            :where $ V ToTwigVal
+        'twig-map-tag-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop projecting Map Tag V entries into List TwigEntry"
+          :code $ quote $ defn twig-map-tag-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-tag
+                to-string $ :key entry
+                .to-twig-val $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry Tag V
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+              :generics V
+              :where $ V ToTwigVal
+        'twig-num-list $ %{} 'CodeEntry (:doc "|Encode List Number into TwigVal :list")
+          :code $ quote $ defn twig-num-list (xs)
+            TwigVal :list $ twig-num-list-loop xs 0 (&list:count xs) ([])
+          :schema $ quote $ Fn (List Number) (-> TwigVal)
+        'twig-num-list-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting List Number into List TwigVal"
+          :code $ quote $ defn twig-num-list-loop (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              TwigVal :number $ &list:nth xs idx
+          :schema $ quote $ Fn (List Number) Number Number (List TwigVal)
+            -> $ List TwigVal
+        'twig-num-opt-str-map $ %{} 'CodeEntry
+          :doc "|Encode Map Number (Option String) into TwigVal :map"
+          :code $ quote $ defn twig-num-opt-str-map (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-num-opt-str-map-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn
+            Map Number $ Option String
+            -> TwigVal
+        'twig-num-opt-str-map-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting Map Number (Option String) entries into List TwigEntry"
+          :code $ quote $ defn twig-num-opt-str-map-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-num (:key entry)
+                twig-opt-str $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry Number $ Option String
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+        'twig-num-set $ %{} 'CodeEntry (:doc "|Encode Set Number into TwigVal :list")
+          :code $ quote $ defn twig-num-set (xs)
+            twig-num-list $ .to-list xs
+          :schema $ quote $ Fn (Set Number) (-> TwigVal)
+        'twig-num-str-map $ %{} 'CodeEntry (:doc "|Encode Map Number String into TwigVal :map")
+          :code $ quote $ defn twig-num-str-map (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-num-str-map-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map Number String) (-> TwigVal)
+        'twig-num-str-map-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting Map Number String entries into List TwigEntry"
+          :code $ quote $ defn twig-num-str-map-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-num (:key entry)
+                TwigVal :string $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry Number String
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+        'twig-opt $ %{} 'CodeEntry
+          :doc "|Encode Option T (where T: ToTwigVal) into TwigVal :nil or projected TwigVal"
+          :code $ quote $ defn twig-opt (o)
+            match o
+              (:none) (TwigVal :nil)
+              (:some v) (.to-twig-val v)
+          :schema $ quote $ Fn (Option T) (-> TwigVal) (:generics T)
+            :where $ T ToTwigVal
+        'twig-opt-bool $ %{} 'CodeEntry (:doc "|Encode Option Bool into TwigVal :nil or :bool")
+          :code $ quote $ defn twig-opt-bool (o)
+            match o
+              (:none) (TwigVal :nil)
+              (:some b) (TwigVal :bool b)
+          :schema $ quote $ Fn (Option Bool) (-> TwigVal)
+        'twig-opt-num $ %{} 'CodeEntry
+          :doc "|Encode Option Number into TwigVal :nil or :number"
+          :code $ quote $ defn twig-opt-num (o)
+            match o
+              (:none) (TwigVal :nil)
+              (:some n) (TwigVal :number n)
+          :schema $ quote $ Fn (Option Number) (-> TwigVal)
         'twig-opt-str $ %{} 'CodeEntry
           :doc "|Encode Option String into closed TwigVal :nil or :string"
           :code $ quote $ defn twig-opt-str (o)
@@ -1350,6 +1832,13 @@
               assert=
                 twig-opt-str $ Some |hi
                 TwigVal :string |hi
+        'twig-opt-tag $ %{} 'CodeEntry (:doc "|Encode Option Tag into TwigVal :nil or :tag")
+          :code $ quote $ defn twig-opt-tag (o)
+            match o
+              (:none) (TwigVal :nil)
+              (:some t)
+                TwigVal :tag $ to-string t
+          :schema $ quote $ Fn (Option Tag) (-> TwigVal)
         'twig-patch-error-message $ %{} 'CodeEntry
           :doc "|Format a TwigPatchError into a human-readable message"
           :code $ quote $ defn twig-patch-error-message (err)
@@ -1360,6 +1849,97 @@
               (:invalid-index idx len) (str "|Patch invalid index " idx "| for list length " len)
               (:invalid-drop n len) (str "|Patch invalid drop " n "| for list length " len)
           :schema $ quote $ Fn TwigPatchError (-> String)
+        'twig-set $ %{} 'CodeEntry
+          :doc "|Encode Set T (where T: ToTwigVal) into TwigVal :list"
+          :code $ quote $ defn twig-set (xs)
+            let
+                items $ .to-list xs
+              TwigVal :list $ twig-list-of-loop items 0 (&list:count items) ([])
+          :schema $ quote $ Fn (Set T) (-> TwigVal) (:generics T)
+            :where $ T ToTwigVal
+        'twig-str-list $ %{} 'CodeEntry (:doc "|Encode List String into TwigVal :list")
+          :code $ quote $ defn twig-str-list (xs)
+            TwigVal :list $ twig-str-list-loop xs 0 (&list:count xs) ([])
+          :schema $ quote $ Fn (List String) (-> TwigVal)
+        'twig-str-list-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting List String into List TwigVal"
+          :code $ quote $ defn twig-str-list-loop (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              TwigVal :string $ &list:nth xs idx
+          :schema $ quote $ Fn (List String) Number Number (List TwigVal)
+            -> $ List TwigVal
+        'twig-str-set $ %{} 'CodeEntry (:doc "|Encode Set String into TwigVal :list")
+          :code $ quote $ defn twig-str-set (xs)
+            twig-str-list $ .to-list xs
+          :schema $ quote $ Fn (Set String) (-> TwigVal)
+        'twig-str-str-map $ %{} 'CodeEntry (:doc "|Encode Map String String into TwigVal :map")
+          :code $ quote $ defn twig-str-str-map (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-str-str-map-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map String String) (-> TwigVal)
+        'twig-str-str-map-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting Map String String entries into List TwigEntry"
+          :code $ quote $ defn twig-str-str-map-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-str (:key entry)
+                TwigVal :string $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry String String
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+        'twig-tag-list $ %{} 'CodeEntry (:doc "|Encode List Tag into TwigVal :list")
+          :code $ quote $ defn twig-tag-list (xs)
+            TwigVal :list $ twig-tag-list-loop xs 0 (&list:count xs) ([])
+          :schema $ quote $ Fn (List Tag) (-> TwigVal)
+        'twig-tag-list-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting List Tag into List TwigVal"
+          :code $ quote $ defn twig-tag-list-loop (xs idx len acc)
+            if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
+              TwigVal :tag $ to-string $ &list:nth xs idx
+          :schema $ quote $ Fn (List Tag) Number Number (List TwigVal)
+            -> $ List TwigVal
+        'twig-tag-num-map $ %{} 'CodeEntry (:doc "|Encode Map Tag Number into TwigVal :map")
+          :code $ quote $ defn twig-tag-num-map (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-tag-num-map-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map Tag Number) (-> TwigVal)
+        'twig-tag-num-map-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting Map Tag Number entries into List TwigEntry"
+          :code $ quote $ defn twig-tag-num-map-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-tag
+                to-string $ :key entry
+                TwigVal :number $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry Tag Number
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
+        'twig-tag-set $ %{} 'CodeEntry (:doc "|Encode Set Tag into TwigVal :list")
+          :code $ quote $ defn twig-tag-set (xs)
+            twig-tag-list $ .to-list xs
+          :schema $ quote $ Fn (Set Tag) (-> TwigVal)
+        'twig-tag-str-map $ %{} 'CodeEntry (:doc "|Encode Map Tag String into TwigVal :map")
+          :code $ quote $ defn twig-tag-str-map (m)
+            let
+                pairs $ map-entries m
+              TwigVal :map $ twig-tag-str-map-loop pairs 0 (&list:count pairs) ([])
+          :schema $ quote $ Fn (Map Tag String) (-> TwigVal)
+        'twig-tag-str-map-loop $ %{} 'CodeEntry
+          :doc "|Indexed loop converting Map Tag String entries into List TwigEntry"
+          :code $ quote $ defn twig-tag-str-map-loop (pairs idx len acc)
+            if (&>= idx len) acc $ let
+                entry $ &list:nth pairs idx
+              recur pairs (&+ idx 1) len $ conj acc $ twig-entry-tag
+                to-string $ :key entry
+                TwigVal :string $ :value entry
+          :schema $ quote $ Fn
+            List $ MapEntry Tag String
+            , Number Number (List TwigEntry)
+              -> $ List TwigEntry
         'twig-val->edn $ %{} 'CodeEntry (:doc "|Convert a closed TwigVal into a closed EdnValue")
           :code $ quote $ defn twig-val->edn (v)
             match v
@@ -1427,6 +2007,30 @@
                   (:map ys) (twig-entries= xs ys)
                   _ false
           :schema $ quote $ Fn TwigVal TwigVal (-> Bool)
+        'unique-twig-key $ %{} 'CodeEntry
+          :doc "|Preserve TwigKey when unused or disambiguate projected key collisions"
+          :code $ quote $ defn unique-twig-key (entries k)
+            if (twig-map-has? entries k) (unique-twig-key-loop entries k 1) k
+          :schema $ quote $ Fn (List TwigEntry) TwigKey (-> TwigKey)
+        'unique-twig-key-loop $ %{} 'CodeEntry
+          :doc "|Find the first unused suffixed TwigKey when a projected key collides"
+          :code $ quote $ defn unique-twig-key-loop (entries base suffix)
+            let
+                suffix-str $ &str:concat |# $ fmt-edn-num suffix
+                candidate $ match base
+                  (:tag t)
+                    TwigKey :tag $ &str:concat t suffix-str
+                  (:string s)
+                    TwigKey :string $ &str:concat s suffix-str
+                  (:number n)
+                    TwigKey :string $ &str:concat (fmt-edn-num n) suffix-str
+              if (twig-map-has? entries candidate)
+                recur entries base $ &+ suffix 1
+                , candidate
+          :schema $ quote $ Fn (List TwigEntry) TwigKey Number (-> TwigKey)
+        'unit->twig-val $ %{} 'CodeEntry (:doc "|Convert Unit into TwigVal :nil")
+          :code $ quote $ defn unit->twig-val (_u) (TwigVal :nil)
+          :schema $ quote $ Fn Unit (-> TwigVal)
         'wrap-key-updates $ %{} 'CodeEntry
           :doc "|Append TwigChange items wrapped with :update k into acc"
           :code $ quote $ defn wrap-key-updates (k cs idx acc)

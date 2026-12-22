@@ -9,6 +9,10 @@ import {
   twig_val_$e_,
   parse_twig_val,
   format_twig_val,
+  twig_entry_tag,
+  str_$gttwig_val,
+  num_$gttwig_val,
+  to_twig_val,
 } from "./js-out/recollect.edn-diff.mjs"
 
 test_$x_()
@@ -39,4 +43,17 @@ const badResult = try_patch_twig_val(base, badChangesRes.fields[0])
 assert.equal(badResult.tag, "err")
 assert.equal(badResult.fields[0].tag, "missing-key")
 
-console.log("recollect 0.4.0 JS tests passed")
+const nameVal = str_$gttwig_val("Ada")
+const scoreVal = num_$gttwig_val(42)
+const nameEntry = twig_entry_tag("name", nameVal)
+assert.deepEqual(nameEntry.key, {
+  __enum: "recollect.edn-diff/TwigKey",
+  tag: "tag",
+  fields: ["name"],
+})
+assert.equal(twig_val_$e_(nameEntry.val, nameVal), true)
+assert.equal(twig_val_$e_(nameVal, to_twig_val(nameVal)), true)
+assert.equal(twig_val_$e_(scoreVal, to_twig_val(scoreVal)), true)
+assert.equal(twig_val_$e_(next, to_twig_val(next)), true)
+
+console.log("recollect 0.5.1 JS tests passed")
