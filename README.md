@@ -40,9 +40,34 @@ let
   assert= true $ twig-val= new-tree patched
 ```
 
+## `ToTwigKey` / `ToTwigVal` 名义类型投影
+
+应用中的名义 `defstruct` / `defenum` 可直接实现 `ToTwigVal`（键类型实现 `ToTwigKey`），配合 `twig-fields`、`twig-field`、`twig-opt`、`twig-list`、`twig-set`、`twig-map`、`twig-map-tag`、`twig-map-str`、`twig-map-num` 与标量转换函数在 `--static-core` 下零反射构造 `TwigVal`：
+
+```cirru
+ns demo.nominal-twig
+  :require
+    recollect.edn-diff :refer $ ToTwigVal TwigVal twig-field twig-fields str->twig-val num->twig-val twig-opt-str twig-list twig-val=
+
+defstruct MemberView (:name String) (:score Number) (:bio (Option String)) (:impls ToTwigVal)
+
+defimpl MemberView ToTwigVal
+  .to-twig-val $ fn (self)
+    twig-fields $ []
+      twig-field :name $ str->twig-val $ :name self
+      twig-field :score $ num->twig-val $ :score self
+      twig-field :bio $ twig-opt-str $ :bio self
+
+defn main! ()
+  let
+      m $ MemberView :name |Ada :score 10 :bio None
+      projected $ twig-list $ [] m
+    assert= true $ twig-val= projected $ TwigVal :list $ [] $ .to-twig-val m
+```
+
 ## `EdnValue` Bridge
 
-Use `parse-twig-val`, `format-twig-val`, `edn->twig-val`, and `twig-val->edn` to convert cleanly between `calcit.core/EdnValue` and `TwigVal`:
+使用 `parse-twig-val`、`format-twig-val`、`edn->twig-val`、`edn-value->twig-val`、`EdnTwig` 与 `twig-val->edn` 在 `calcit.core/EdnValue` 和 `TwigVal` 之间进行纯模式匹配转换：
 
 ```cirru
 ns demo.edn-bridge
