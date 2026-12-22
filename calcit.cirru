@@ -3,18 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |recollect
   :entries $ {}
-    :default $ {} (:description |) (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
-      :feature-policy $ {}
+    :default $ {} (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
       :modules $ []
-      :type-slots $ {}
-    :demo $ {} (:description |) (:init-fn 'recollect.app.main/main!) (:mode :js) (:reload-fn 'recollect.app.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    :demo $ {} (:init-fn 'recollect.app.main/main!) (:mode :js) (:reload-fn 'recollect.app.main/reload!) (:target :browser)
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |respo-value.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'recollect.app.updater/Op
-    :test $ {} (:description |) (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
-      :feature-policy $ {}
+    :test $ {} (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
       :modules $ []
-      :type-slots $ {}
   :files $ {}
     'recollect.app.comp.container $ %{} 'FileEntry
       :defs $ {}
@@ -44,13 +39,11 @@
                   pre $ {}
                     :style $ {} (:line-height |1.4) (:margin "|0 8px")
                     :inner-text $ format-patch-frame changes
-          :examples $ []
           :schema $ quote $ Fn (Option TwigVal) TwigVal (-> respo.schema/Component) (:features :state)
-        'css-code-block $ %{} 'CodeEntry (:doc |)
+        'css-code-block $ %{} 'CodeEntry
           :code $ quote $ defstyle css-code-block
             {} $ |$0 $ {} (:line-height |20px) (:margin 0) (:padding |8px) (:border-radius |4px)
               :background-color $ hsl 0 0 90
-          :examples $ []
           :schema $ quote String
         'deep-a $ %{} 'CodeEntry
           :doc "|Sample initial TwigVal tree for visual diff display"
@@ -59,7 +52,6 @@
               TwigVal :map $ []
                 twig-entry-tag |b $ TwigVal :number 1
                 twig-entry-tag |c $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2)
-          :examples $ []
           :schema $ quote TwigVal
         'deep-b $ %{} 'CodeEntry
           :doc "|Sample updated TwigVal tree for visual diff display"
@@ -68,26 +60,23 @@
               TwigVal :map $ []
                 twig-entry-tag |b $ TwigVal :number 2
                 twig-entry-tag |c $ TwigVal :list $ [] (TwigVal :number 1) (TwigVal :number 2) (TwigVal :number 3)
-          :examples $ []
           :schema $ quote TwigVal
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.app.comp.container
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp <> div pre memo-comp-by
-            respo.css :refer $ defstyle
-            respo.comp.space :refer $ space-x
-            recollect.app.comp.panel :refer $ comp-panel
-            recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag diff-twig-val format-twig-val format-patch-frame
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns recollect.app.comp.container $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp <> div pre memo-comp-by
+          respo.css :refer $ defstyle
+          respo.comp.space :refer $ space-x
+          recollect.app.comp.panel :refer $ comp-panel
+          recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag diff-twig-val format-twig-val format-patch-frame
     'recollect.app.comp.panel $ %{} 'FileEntry
       :defs $ {}
-        'ButtonAction $ %{} 'CodeEntry (:doc |)
+        'ButtonAction $ %{} 'CodeEntry
           :code $ quote $ defenum ButtonAction (:direct recollect.app.updater/Op)
             :random $ Fn Number $ -> recollect.app.updater/Op
-          :examples $ []
           :schema $ quote EnumDef
-        'comp-panel $ %{} 'CodeEntry (:doc |)
+        'comp-panel $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-panel ()
             div ({})
               div
@@ -135,9 +124,8 @@
                 render-button "|Change types" $ ButtonAction :random $ fn (n)
                   fn-type $ Fn Number $ -> recollect.app.updater/Op
                   recollect.app.updater/Op :types n
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Component)
-        'on-click $ %{} 'CodeEntry (:doc |)
+        'on-click $ %{} 'CodeEntry
           :code $ quote $ defn on-click (action)
             fn (e dispatch!)
               fn-type $ Fn respo.schema/RespoEvent
@@ -149,67 +137,57 @@
                 (:random make-op)
                   dispatch! $ make-op $ round
                     * 100 $ js-ffi.contract/expect-number |Math.random $ js/Math.random
-          :examples $ []
           :schema $ quote $ Fn ButtonAction
             -> $ Fn respo.schema/RespoEvent
               Fn recollect.app.updater/Op $ -> Unit
               -> Unit
               :features :js-ffi
             :features :js-ffi
-        'render-button $ %{} 'CodeEntry (:doc |)
+        'render-button $ %{} 'CodeEntry
           :code $ quote $ defn render-button (title op)
             div $ {} (:style ui/button) (:inner-text title)
               :on-click $ on-click op
-          :examples $ []
           :schema $ quote $ Fn String ButtonAction (-> respo.schema/Element) (:features :js-ffi)
-        'style-line $ %{} 'CodeEntry (:doc |)
+        'style-line $ %{} 'CodeEntry
           :code $ quote $ def style-line
             {} $ :height |40px
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.app.comp.panel
-          :require
-            hsl.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp <> span div
-            respo.comp.space :refer $ space-x
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns recollect.app.comp.panel $ :require
+          hsl.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp <> span div
+          respo.comp.space :refer $ space-x
     'recollect.app.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev? true
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css) (:cdn-url |http://cdn.tiye.me/recollect/) (:cdn-folder |tiye.me:cdn/recollect) (:title |Recollect) (:icon |http://cdn.tiye.me/logo/cirru.png) (:storage-key |recollect) (:upload-folder |tiye.me:repo/Cumulo/recollect/)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns recollect.app.config
     'recollect.app.main $ %{} 'FileEntry
       :defs $ {}
         '*client-twig $ %{} 'CodeEntry
           :doc "|Client-side TwigVal synchronized via diff-twig-val and patch-twig-val"
           :code $ quote $ defref *client-twig
             demo-store->twig-val $ initial-store
-          :examples $ []
           :schema $ quote $ Ref TwigVal
         '*data-twig $ %{} 'CodeEntry (:doc "|Latest projected TwigVal snapshot")
           :code $ quote $ defref *data-twig
             assert-type None $ Option TwigVal
-          :examples $ []
           :schema $ quote $ Ref (Option TwigVal)
         '*store $ %{} 'CodeEntry (:doc "|Demo application store reference")
           :code $ quote $ defref *store (initial-store)
-          :examples $ []
           :schema $ quote $ Ref DemoStore
         'dispatch! $ %{} 'CodeEntry (:doc "|Apply Op to demo store and sync client TwigVal")
           :code $ quote $ defn dispatch! (op)
             reset! *store $ updater @*store op
             render-data-twig!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn Op (-> Unit) (:features :io :js-ffi :state)
         'hud-notify! $ %{} 'CodeEntry (:doc "|Typed wrapper around bottom-tip default export")
           :code $ quote $ defn hud-notify! (kind msg)
@@ -217,7 +195,6 @@
                 notify! $ js-cast hud! $ Fn String String (-> Unit) (:features :js-ffi)
               notify! kind msg
               , &unit
-          :examples $ []
           :schema $ quote $ Fn String String (-> Unit) (:features :js-ffi)
         'main! $ %{} 'CodeEntry (:doc "|Browser demo entry point")
           :code $ quote $ defn main! ()
@@ -228,7 +205,6 @@
             render-app! render!
             println "|app started!"
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc "|Hot-reload entry point")
           :code $ quote $ defn reload! ()
@@ -236,7 +212,6 @@
               do (clear-cache!) (render-app! render!) (hud-notify! |ok~ |Ok)
               hud-notify! |error $ str build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc "|Render demo app into .app mount target")
           :code $ quote $ defn render-app! (renderer)
@@ -245,7 +220,6 @@
                 renderer (js-cast mount-target respo.dom/DomElement) (comp-container @*data-twig @*client-twig) dispatch!
               (:none) &unit
             , &unit
-          :examples $ []
           :schema $ quote $ Fn
             Fn respo.dom/DomElement respo.schema/Component
               Fn Op (-> Unit) (:features :io :state)
@@ -264,19 +238,17 @@
               reset! *client-twig $ patch-twig-val @*client-twig changes
               render-app! render!
               , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.app.main
-          :require
-            respo.core :refer $ render! clear-cache! realize-ssr!
-            recollect.app.comp.container :refer $ comp-container
-            recollect.edn-diff :refer $ TwigVal TwigKey TwigEntry TwigChange TwigPatchError twig-entry-tag twig-val= diff-twig-val format-patch-frame parse-patch-frame try-patch-twig-val patch-twig-val
-            recollect.app.updater :refer $ DemoStore Op initial-store demo-store->twig-val updater
-            recollect.app.config :as config
-            |./calcit.build-errors.mjs :default build-errors
-            |bottom-tip :default hud!
-            js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns recollect.app.main $ :require
+          respo.core :refer $ render! clear-cache! realize-ssr!
+          recollect.app.comp.container :refer $ comp-container
+          recollect.edn-diff :refer $ TwigVal TwigKey TwigEntry TwigChange TwigPatchError twig-entry-tag twig-val= diff-twig-val format-patch-frame parse-patch-frame try-patch-twig-val patch-twig-val
+          recollect.app.updater :refer $ DemoStore Op initial-store demo-store->twig-val updater
+          recollect.app.config :as config
+          |./calcit.build-errors.mjs :default build-errors
+          |bottom-tip :default hud!
+          js-ffi.browser :as browser
     'recollect.app.updater $ %{} 'FileEntry
       :defs $ {}
         'DemoStore $ %{} 'CodeEntry (:doc "|Closed RefSafe store for the Recollect demo app")
@@ -286,7 +258,6 @@
             :set-0 $ List Number
             :month Number
             :kind-num Number
-          :examples $ []
           :schema $ quote StructDef
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the demo app, bound to the :dispatch-op type slot."
@@ -302,7 +273,6 @@
             :set-0-rm
             :date
             :types Number
-          :examples $ []
           :schema $ quote EnumDef
         'demo-store->twig-val $ %{} 'CodeEntry
           :doc "|Project closed DemoStore into a closed TwigVal tree for diffing and syncing"
@@ -329,7 +299,6 @@
                 twig-entry-tag |set-0 $ TwigVal :list set-vals
                 twig-entry-tag |month $ TwigVal :number $ :month store
                 twig-entry-tag |kind-num $ TwigVal :number $ :kind-num store
-          :examples $ []
           :schema $ quote $ Fn DemoStore (-> TwigVal)
         'initial-store $ %{} 'CodeEntry (:doc "|Construct the initial closed DemoStore")
           :code $ quote $ defn initial-store ()
@@ -342,13 +311,11 @@
                 , :set-0
                   assert-type ([] 1 2) (List Number)
                   , :month 1 :kind-num 0
-          :examples $ []
           :schema $ quote $ Fn (-> DemoStore)
         'nums->twig-list $ %{} 'CodeEntry (:doc "|Convert List Number into List TwigVal")
           :code $ quote $ defn nums->twig-list (xs idx len acc)
             if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
               TwigVal :number $ &list:nth xs idx
-          :examples $ []
           :schema $ quote $ Fn (List Number) Number Number (List TwigVal)
             -> $ List TwigVal
         'updater $ %{} 'CodeEntry
@@ -388,7 +355,6 @@
                 struct-with store $ :month $ &+ (:month store) 1
               (:types d)
                 struct-with store $ :kind-num d
-          :examples $ []
           :schema $ quote $ Fn DemoStore Op (-> DemoStore)
           :tests $ [] $ %{} 'TestEntry (:name |updates-closed-demo-store-fields)
             :code $ quote $ let
@@ -403,9 +369,9 @@
               assert= ([] 1 2 3) (:vec-0 s4)
               assert= 2 $ :month s4
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.app.updater
-          :require $ recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns recollect.app.updater $ :require
+          recollect.edn-diff :refer $ TwigVal TwigEntry twig-entry-tag
     'recollect.edn-diff $ %{} 'FileEntry
       :defs $ {}
         'TwigChange $ %{} 'CodeEntry
@@ -415,28 +381,23 @@
             :update recollect.edn-diff/TwigKey recollect.edn-diff/TwigChange
             :vec-append $ List recollect.edn-diff/TwigVal
             :vec-drop Number
-          :examples $ []
           :schema $ quote EnumDef
         'TwigEntry $ %{} 'CodeEntry (:doc "|Key-value pair inside a closed TwigVal map")
           :code $ quote $ defstruct TwigEntry (:key recollect.edn-diff/TwigKey) (:val recollect.edn-diff/TwigVal)
-          :examples $ []
           :schema $ quote StructDef
         'TwigKey $ %{} 'CodeEntry
           :doc "|Closed map key representation for recollect.edn-diff"
           :code $ quote $ defenum TwigKey (:tag String) (:string String) (:number Number)
-          :examples $ []
           :schema $ quote EnumDef
         'TwigPatchError $ %{} 'CodeEntry
           :doc "|Structured closed patch error for try-patch-twig-val"
           :code $ quote $ defenum TwigPatchError (:type-mismatch String String) (:missing-key recollect.edn-diff/TwigKey) (:invalid-index Number Number) (:invalid-drop Number Number)
-          :examples $ []
           :schema $ quote EnumDef
         'TwigVal $ %{} 'CodeEntry
           :doc "|Closed structural tree value for WASM-compatible diffing and patch formatting"
           :code $ quote $ defenum TwigVal (:nil) (:bool Bool) (:number Number) (:string String) (:tag String)
             :list $ List recollect.edn-diff/TwigVal
             :map $ List recollect.edn-diff/TwigEntry
-          :examples $ []
           :schema $ quote EnumDef
         'collect-added-entries $ %{} 'CodeEntry
           :doc "|Collect entries present in new-entries whose key is absent in old-entries"
@@ -447,7 +408,6 @@
                   twig-map-has? old-entries $ :key e
                   , acc $ append acc e
               recur old-entries new-entries (&+ idx 1) total next-acc
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigEntry)
             -> $ List TwigEntry
         'collect-removed-keys $ %{} 'CodeEntry
@@ -458,7 +418,6 @@
                 k $ :key e
                 next-acc $ if (twig-map-has? new-entries k) acc $ append acc k
               recur old-entries new-entries (&+ idx 1) total next-acc
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigKey)
             -> $ List TwigKey
         'collect-updated-changes $ %{} 'CodeEntry
@@ -473,7 +432,6 @@
                   (:some old-v)
                     if (twig-val= old-v new-v) acc $ wrap-key-updates k (diff-twig-val old-v new-v) 0 acc
               recur old-entries new-entries (&+ idx 1) total next-acc
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (List TwigChange)
             -> $ List TwigChange
         'diff-client-twig $ %{} 'CodeEntry
@@ -487,7 +445,6 @@
               if
                 &= 0 $ &list:count changes
                 , None $ Some $ format-patch-frame changes
-          :examples $ []
           :schema $ quote $ Fn (Option TwigVal) TwigVal
             -> $ Option String
           :tests $ [] $ %{} 'TestEntry (:name |cases)
@@ -510,7 +467,6 @@
                 nv $ &list:nth new-items idx
                 next-acc $ if (twig-val= ov nv) acc $ wrap-key-updates (TwigKey :number idx) (diff-twig-val ov nv) 0 acc
               recur old-items new-items (&+ idx 1) total next-acc
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (List TwigChange)
             -> $ List TwigChange
         'diff-twig-list $ %{} 'CodeEntry
@@ -527,7 +483,6 @@
                 (&= old-len new-len)
                   diff-list-elements old-items new-items 0 old-len $ []
                 true $ [] $ TwigChange :replace (TwigVal :list new-items)
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) (List TwigVal)
             -> $ List TwigChange
         'diff-twig-map $ %{} 'CodeEntry
@@ -548,7 +503,6 @@
                       [] $ TwigChange :assoc (:key e0) (:val e0)
                     []
               concat base-ops updates
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry)
             -> $ List TwigChange
         'diff-twig-val $ %{} 'CodeEntry
@@ -565,7 +519,6 @@
                     (:list new-items) (diff-twig-list old-items new-items)
                     _ $ [] $ TwigChange :replace new-val
                 _ $ [] $ TwigChange :replace new-val
-          :examples $ []
           :schema $ quote $ Fn TwigVal TwigVal
             -> $ List TwigChange
           :tests $ [] $ %{} 'TestEntry (:name |closed-map-list-and-scalar-diffs)
@@ -669,14 +622,12 @@
                           true $ Result :err $ str "|Unknown TwigChange op: :" op-name
                       _ $ Result :err "|TwigChange op head must be a tag"
               _ $ Result :err "|TwigChange must be an EdnValue :list"
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Result TwigChange String
         'edn->twig-changes $ %{} 'CodeEntry
           :doc "|Decode a list of EdnValue wire ops into List TwigChange"
           :code $ quote $ defn edn->twig-changes (xs)
             edn->twig-changes-loop xs 0 (&list:count xs) ([])
-          :examples $ []
           :schema $ quote $ Fn (List EdnValue)
             -> $ Result (List TwigChange) String
         'edn->twig-changes-loop $ %{} 'CodeEntry
@@ -688,7 +639,6 @@
                 (:ok ch)
                   recur xs (&+ idx 1) len $ conj acc ch
                 (:err msg) (Result :err msg)
-          :examples $ []
           :schema $ quote $ Fn (List EdnValue) Number Number (List TwigChange)
             -> $ Result (List TwigChange) String
         'edn->twig-key $ %{} 'CodeEntry (:doc "|Decode a closed EdnValue into a TwigKey")
@@ -701,7 +651,6 @@
               (:number n)
                 Result :ok $ TwigKey :number n
               _ $ Result :err "|Expected tag, string, or number key in EdnValue"
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Result TwigKey String
         'edn->twig-val $ %{} 'CodeEntry (:doc "|Decode a closed EdnValue into a TwigVal")
@@ -732,7 +681,6 @@
                       Result :ok $ TwigVal :map entries
                     (:err msg) (Result :err msg)
               _ $ Result :err "|Unsupported EdnValue variant for TwigVal"
-          :examples $ []
           :schema $ quote $ Fn EdnValue
             -> $ Result TwigVal String
         'edn-list->twig-vals $ %{} 'CodeEntry
@@ -744,7 +692,6 @@
                 (:ok v)
                   recur xs (&+ idx 1) len $ conj acc v
                 (:err msg) (Result :err msg)
-          :examples $ []
           :schema $ quote $ Fn (List EdnValue) Number Number (List TwigVal)
             -> $ Result (List TwigVal) String
         'edn-map-entries->twig-entries $ %{} 'CodeEntry (:doc "|Decode EdnValue map entries into List TwigEntry")
@@ -761,7 +708,6 @@
                       (:err msg) (Result :err msg)
                       (:ok tv)
                         recur pairs (&+ idx 1) len $ conj acc $ TwigEntry :key tk :val tv
-          :examples $ []
           :schema $ quote $ Fn
             List $ MapEntry EdnValue EdnValue
             , Number Number (List TwigEntry)
@@ -775,7 +721,6 @@
                 (:ok k)
                   recur items (&+ idx 1) len $ conj acc k
                 (:err msg) (Result :err msg)
-          :examples $ []
           :schema $ quote $ Fn (List EdnValue) Number Number (List TwigKey)
             -> $ Result (List TwigKey) String
         'fmt-change-list $ %{} 'CodeEntry
@@ -783,18 +728,15 @@
           :code $ quote $ defn fmt-change-list (xs idx total acc)
             if (&>= idx total) acc $ recur xs (&+ idx 1) total $ append acc
               fmt-twig-change $ &list:nth xs idx
-          :examples $ []
           :schema $ quote $ Fn (List TwigChange) Number Number (List String)
             -> $ List String
         'fmt-edn-num $ %{} 'CodeEntry (:doc "|Format Number into Cirru EDN scalar token")
           :code $ quote $ defn fmt-edn-num (n)
             strip-edn-wrapper $ format-cirru-edn n true
-          :examples $ []
           :schema $ quote $ Fn Number (-> String)
         'fmt-edn-str $ %{} 'CodeEntry (:doc "|Format String into Cirru EDN string token")
           :code $ quote $ defn fmt-edn-str (s)
             strip-edn-wrapper $ format-cirru-edn s true
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
         'fmt-edn-tag $ %{} 'CodeEntry
           :doc "|Format Tag payload string into a valid single-token Cirru EDN keyword"
@@ -814,7 +756,6 @@
                     &= 124 $ get-char-code $ &str:slice s 0 1
                   &str:concat |: $ &str:slice s 1 n
                   &str:concat |: t
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
         'fmt-entry-list $ %{} 'CodeEntry
           :doc "|Format List TwigEntry into (key val) pair expressions"
@@ -827,14 +768,12 @@
                     fmt-twig-val $ :val e
                     , "|)"
               recur xs (&+ idx 1) total $ append acc pair-str
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) Number Number (List String)
             -> $ List String
         'fmt-key-list $ %{} 'CodeEntry (:doc "|Format List TwigKey into Cirru EDN tokens")
           :code $ quote $ defn fmt-key-list (xs idx total acc)
             if (&>= idx total) acc $ recur xs (&+ idx 1) total $ append acc
               fmt-twig-key $ &list:nth xs idx
-          :examples $ []
           :schema $ quote $ Fn (List TwigKey) Number Number (List String)
             -> $ List String
         'fmt-twig-change $ %{} 'CodeEntry
@@ -875,7 +814,6 @@
                   &str:concat "|([] :vec-append " $ &str:concat items-str "|)"
               (:vec-drop n)
                 &str:concat "|([] :vec-drop " $ &str:concat (fmt-edn-num n) "|)"
-          :examples $ []
           :schema $ quote $ Fn TwigChange (-> String)
         'fmt-twig-key $ %{} 'CodeEntry (:doc "|Format TwigKey into Cirru EDN token")
           :code $ quote $ defn fmt-twig-key (k)
@@ -883,7 +821,6 @@
               (:tag t) (fmt-edn-tag t)
               (:string s) (fmt-edn-str s)
               (:number n) (fmt-edn-num n)
-          :examples $ []
           :schema $ quote $ Fn TwigKey (-> String)
         'fmt-twig-val $ %{} 'CodeEntry
           :doc "|Format TwigVal recursively into plain Cirru EDN compatible with recollect"
@@ -906,13 +843,11 @@
                   , "|({})" $ &str:concat "|({} " $ &str:concat
                     join-spaces $ fmt-entry-list entries 0 (&list:count entries) ([])
                     , "|)"
-          :examples $ []
           :schema $ quote $ Fn TwigVal (-> String)
         'fmt-val-list $ %{} 'CodeEntry (:doc "|Format List TwigVal into Cirru EDN expressions")
           :code $ quote $ defn fmt-val-list (xs idx total acc)
             if (&>= idx total) acc $ recur xs (&+ idx 1) total $ append acc
               fmt-twig-val $ &list:nth xs idx
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number Number (List String)
             -> $ List String
         'format-patch-frame $ %{} 'CodeEntry
@@ -922,7 +857,6 @@
               &= 0 $ &list:count changes
               , "|[] :patch $ []" $ &str:concat "|[] :patch $ [] " $ join-spaces
                 fmt-change-list changes 0 (&list:count changes) ([])
-          :examples $ []
           :schema $ quote $ Fn (List TwigChange) (-> String)
           :tests $ []
             %{} 'TestEntry
@@ -986,13 +920,11 @@
           :doc "|Format a closed TwigVal into top-level Cirru EDN text via edn:format"
           :code $ quote $ defn format-twig-val (v)
             edn:format $ twig-val->edn v
-          :examples $ []
           :schema $ quote $ Fn TwigVal (-> String)
         'join-spaces $ %{} 'CodeEntry (:doc "|Join strings with single space separators")
           :code $ quote $ defn join-spaces (xs)
             foldl xs | $ fn (acc s)
               if (&= acc |) s $ &str:concat acc $ &str:concat "| " s
-          :examples $ []
           :schema $ quote $ Fn (List String) (-> String)
         'list-prefix-eq? $ %{} 'CodeEntry
           :doc "|Check whether xs[0..len) matches ys[0..len) by twig-val="
@@ -1001,7 +933,6 @@
               twig-val= (&list:nth xs idx) (&list:nth ys idx)
               recur xs ys (&+ idx 1) len
               , false
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
         'parse-patch-frame $ %{} 'CodeEntry
           :doc "|Parse a Cirru EDN patch frame formatted by format-patch-frame into Result (List TwigChange) String"
@@ -1023,7 +954,6 @@
                         _ $ Result :err "|Patch frame head must be :patch tag"
                       Result :err "|Patch frame must have 2 elements: [:patch changes]"
                   _ $ Result :err "|Patch frame must be a list"
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ Result (List TwigChange) String
         'parse-twig-val $ %{} 'CodeEntry
@@ -1032,7 +962,6 @@
             match (edn:parse source)
               (:ok edn-v) (edn->twig-val edn-v)
               (:err msg) (Result :err msg)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ Result TwigVal String
           :tests $ [] $ %{} 'TestEntry (:name |roundtrips-with-edn-value)
@@ -1055,7 +984,6 @@
               (:ok next-tree) next-tree
               (:err err)
                 raise $ twig-patch-error-message err
-          :examples $ []
           :schema $ quote $ Fn TwigVal (List TwigChange) (-> TwigVal)
         'patch-twig-val-one $ %{} 'CodeEntry
           :doc "|Apply a single TwigChange to a closed TwigVal tree with structured error reporting"
@@ -1120,7 +1048,6 @@
                         Result :ok $ TwigVal :list $ twig-list-drop xs n
                         Result :err $ TwigPatchError :invalid-drop n len
                   _ $ Result :err $ TwigPatchError :type-mismatch |list (twig-val-kind tree)
-          :examples $ []
           :schema $ quote $ Fn TwigVal TwigChange
             -> $ Result TwigVal TwigPatchError
         'strip-edn-wrapper $ %{} 'CodeEntry
@@ -1145,7 +1072,6 @@
                   &= (&str:slice s2 0 3) "|do "
                 &str:slice s2 3 n2
                 , s2
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
         'test! $ %{} 'CodeEntry
           :doc "|Cross-backend Native/JS/WASM closed TwigVal roundtrip test entry"
@@ -1174,13 +1100,11 @@
                 raise |atomic-patch-error-reported
                 , &unit
               , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit)
         'try-patch-twig-val $ %{} 'CodeEntry
           :doc "|Apply a batch of TwigChange operations atomically, returning Result TwigVal TwigPatchError"
           :code $ quote $ defn try-patch-twig-val (tree changes)
             try-patch-twig-val-loop tree changes 0 $ &list:count changes
-          :examples $ []
           :schema $ quote $ Fn TwigVal (List TwigChange)
             -> $ Result TwigVal TwigPatchError
           :tests $ [] $ %{} 'TestEntry (:name |applies-valid-and-rejects-invalid-atomically)
@@ -1222,7 +1146,6 @@
                 (:ok next-tree)
                   recur next-tree changes (&+ idx 1) len
                 (:err err) (Result :err err)
-          :examples $ []
           :schema $ quote $ Fn TwigVal (List TwigChange) Number Number
             -> $ Result TwigVal TwigPatchError
         'twig-entries->edn-map $ %{} 'CodeEntry
@@ -1233,7 +1156,6 @@
               recur entries (&+ idx 1) len $ .assoc acc
                 twig-key->edn $ :key entry
                 twig-val->edn $ :val entry
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) Number Number (Map EdnValue EdnValue)
             -> $ Map EdnValue EdnValue
         'twig-entries-subset? $ %{} 'CodeEntry
@@ -1249,7 +1171,6 @@
                     twig-val= (:val e) yv
                     recur xs ys (&+ idx 1) total
                     , false
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number (-> Bool)
         'twig-entries= $ %{} 'CodeEntry
           :doc "|Order-independent equality between two TwigEntry maps"
@@ -1257,22 +1178,18 @@
             if
               not $ &= (&list:count xs) (&list:count ys)
               , false $ twig-entries-subset? xs ys 0 $ &list:count xs
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) (-> Bool)
         'twig-entry-num $ %{} 'CodeEntry (:doc "|Construct a TwigEntry with a :number TwigKey")
           :code $ quote $ defn twig-entry-num (k v)
             TwigEntry :key (TwigKey :number k) :val v
-          :examples $ []
           :schema $ quote $ Fn Number TwigVal (-> TwigEntry)
         'twig-entry-str $ %{} 'CodeEntry (:doc "|Construct a TwigEntry with a :string TwigKey")
           :code $ quote $ defn twig-entry-str (k v)
             TwigEntry :key (TwigKey :string k) :val v
-          :examples $ []
           :schema $ quote $ Fn String TwigVal (-> TwigEntry)
         'twig-entry-tag $ %{} 'CodeEntry (:doc "|Construct a TwigEntry with a :tag TwigKey")
           :code $ quote $ defn twig-entry-tag (k v)
             TwigEntry :key (TwigKey :tag k) :val v
-          :examples $ []
           :schema $ quote $ Fn String TwigVal (-> TwigEntry)
         'twig-key->edn $ %{} 'CodeEntry (:doc "|Convert a closed TwigKey into an EdnValue")
           :code $ quote $ defn twig-key->edn (k)
@@ -1280,7 +1197,6 @@
               (:tag name) (EdnValue :tag name)
               (:string s) (EdnValue :string s)
               (:number n) (EdnValue :number n)
-          :examples $ []
           :schema $ quote $ Fn TwigKey (-> EdnValue)
         'twig-key= $ %{} 'CodeEntry (:doc "|Structural equality on TwigKey")
           :code $ quote $ defn twig-key= (a b)
@@ -1297,38 +1213,32 @@
                 match b
                   (:number kb) (&= ka kb)
                   _ false
-          :examples $ []
           :schema $ quote $ Fn TwigKey TwigKey (-> Bool)
         'twig-list-concat $ %{} 'CodeEntry (:doc "|Concatenate two TwigVal lists")
           :code $ quote $ defn twig-list-concat (xs ys)
             twig-list-concat-loop ys 0 (&list:count ys) xs
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) (List TwigVal)
             -> $ List TwigVal
         'twig-list-concat-loop $ %{} 'CodeEntry (:doc "|Append elements of xs to acc")
           :code $ quote $ defn twig-list-concat-loop (xs idx len acc)
             if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc (&list:nth xs idx)
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number Number (List TwigVal)
             -> $ List TwigVal
         'twig-list-drop $ %{} 'CodeEntry
           :doc "|Drop drop-n trailing elements from a TwigVal list"
           :code $ quote $ defn twig-list-drop (items drop-n)
             twig-list-drop-loop items 0 drop-n $ []
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number
             -> $ List TwigVal
         'twig-list-drop-loop $ %{} 'CodeEntry
           :doc "|Indexed loop keeping the first keep-len elements"
           :code $ quote $ defn twig-list-drop-loop (items idx keep-len acc)
             if (&>= idx keep-len) acc $ recur items (&+ idx 1) keep-len $ conj acc (&list:nth items idx)
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number Number (List TwigVal)
             -> $ List TwigVal
         'twig-list-set $ %{} 'CodeEntry (:doc "|Replace an element at index in a TwigVal list")
           :code $ quote $ defn twig-list-set (items target-idx v)
             twig-list-set-loop items target-idx v 0 (&list:count items) ([])
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number TwigVal
             -> $ List TwigVal
         'twig-list-set-loop $ %{} 'CodeEntry (:doc "|Indexed loop for replacing a TwigVal element")
@@ -1336,7 +1246,6 @@
             if (&>= idx len) acc $ let
                 next-item $ if (&= idx target-idx) v $ &list:nth items idx
               recur items target-idx v (&+ idx 1) len $ conj acc next-item
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number TwigVal Number Number (List TwigVal)
             -> $ List TwigVal
         'twig-list= $ %{} 'CodeEntry (:doc "|Element-wise equality on two TwigVal lists")
@@ -1345,12 +1254,10 @@
               twig-val= (&list:nth xs idx) (&list:nth ys idx)
               recur xs ys (&+ idx 1) total
               , false
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) (List TwigVal) Number Number (-> Bool)
         'twig-map-find $ %{} 'CodeEntry (:doc "|Find TwigVal by TwigKey inside a TwigEntry list")
           :code $ quote $ defn twig-map-find (entries k)
             twig-map-find-loop entries k 0 $ &list:count entries
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey
             -> $ Option TwigVal
         'twig-map-find-loop $ %{} 'CodeEntry (:doc "|Indexed lookup loop over TwigEntry list")
@@ -1361,7 +1268,6 @@
                 twig-key= (:key e) k
                 Some $ :val e
                 recur entries k (&+ idx 1) total
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey Number Number
             -> $ Option TwigVal
         'twig-map-has? $ %{} 'CodeEntry (:doc "|Check if TwigKey is present in TwigEntry list")
@@ -1369,12 +1275,10 @@
             match (twig-map-find entries k)
               (:some _) true
               (:none) false
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey (-> Bool)
         'twig-map-remove $ %{} 'CodeEntry (:doc "|Remove a key from a closed TwigEntry list")
           :code $ quote $ defn twig-map-remove (entries k)
             twig-map-remove-loop entries k 0 (&list:count entries) ([])
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey
             -> $ List TwigEntry
         'twig-map-remove-loop $ %{} 'CodeEntry
@@ -1386,14 +1290,12 @@
                 twig-key= (:key entry) k
                 recur entries k (&+ idx 1) len acc
                 recur entries k (&+ idx 1) len $ conj acc entry
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey Number Number (List TwigEntry)
             -> $ List TwigEntry
         'twig-map-set $ %{} 'CodeEntry
           :doc "|Set or append a key-value entry in a closed TwigEntry list"
           :code $ quote $ defn twig-map-set (entries k v)
             twig-map-set-loop entries k v 0 (&list:count entries) ([]) false
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey TwigVal
             -> $ List TwigEntry
         'twig-map-set-loop $ %{} 'CodeEntry
@@ -1409,7 +1311,6 @@
                     conj acc $ TwigEntry :key k :val v
                     , true
                   recur entries k v (&+ idx 1) len (conj acc entry) found?
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) TwigKey TwigVal Number Number (List TwigEntry) Bool
             -> $ List TwigEntry
         'twig-map-splice $ %{} 'CodeEntry
@@ -1418,7 +1319,6 @@
             let
                 after-rem $ twig-map-splice-removes entries removed 0 $ &list:count removed
               twig-map-splice-adds after-rem added 0 $ &list:count added
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigKey) (List TwigEntry)
             -> $ List TwigEntry
         'twig-map-splice-adds $ %{} 'CodeEntry (:doc "|Insert or update a list of TwigEntry pairs")
@@ -1428,7 +1328,6 @@
               recur
                 twig-map-set entries (:key entry) (:val entry)
                 , added (&+ idx 1) len
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigEntry) Number Number
             -> $ List TwigEntry
         'twig-map-splice-removes $ %{} 'CodeEntry (:doc "|Remove a list of keys from a TwigEntry list")
@@ -1436,7 +1335,6 @@
             if (&>= idx len) entries $ let
                 k $ &list:nth removed idx
               recur (twig-map-remove entries k) removed (&+ idx 1) len
-          :examples $ []
           :schema $ quote $ Fn (List TwigEntry) (List TwigKey) Number Number
             -> $ List TwigEntry
         'twig-opt-str $ %{} 'CodeEntry
@@ -1445,7 +1343,6 @@
             match o
               (:none) (TwigVal :nil)
               (:some s) (TwigVal :string s)
-          :examples $ []
           :schema $ quote $ Fn (Option String) (-> TwigVal)
           :tests $ [] $ %{} 'TestEntry (:name |cases)
             :code $ quote $ do
@@ -1462,7 +1359,6 @@
                 str "|Patch missing key: " $ fmt-twig-key k
               (:invalid-index idx len) (str "|Patch invalid index " idx "| for list length " len)
               (:invalid-drop n len) (str "|Patch invalid drop " n "| for list length " len)
-          :examples $ []
           :schema $ quote $ Fn TwigPatchError (-> String)
         'twig-val->edn $ %{} 'CodeEntry (:doc "|Convert a closed TwigVal into a closed EdnValue")
           :code $ quote $ defn twig-val->edn (v)
@@ -1477,13 +1373,11 @@
               (:map entries)
                 EdnValue :map $ twig-entries->edn-map entries 0 (&list:count entries)
                   assert-type ({}) (Map EdnValue EdnValue)
-          :examples $ []
           :schema $ quote $ Fn TwigVal (-> EdnValue)
         'twig-val->edn-list $ %{} 'CodeEntry (:doc "|Convert List TwigVal into List EdnValue")
           :code $ quote $ defn twig-val->edn-list (xs idx len acc)
             if (&>= idx len) acc $ recur xs (&+ idx 1) len $ conj acc
               twig-val->edn $ &list:nth xs idx
-          :examples $ []
           :schema $ quote $ Fn (List TwigVal) Number Number (List EdnValue)
             -> $ List EdnValue
         'twig-val-kind $ %{} 'CodeEntry (:doc "|Return kind label for a closed TwigVal")
@@ -1496,7 +1390,6 @@
               (:tag _) |tag
               (:list _) |list
               (:map _) |map
-          :examples $ []
           :schema $ quote $ Fn TwigVal (-> String)
         'twig-val= $ %{} 'CodeEntry (:doc "|Structural equality on closed TwigVal trees")
           :code $ quote $ defn twig-val= (a b)
@@ -1533,7 +1426,6 @@
                 match b
                   (:map ys) (twig-entries= xs ys)
                   _ false
-          :examples $ []
           :schema $ quote $ Fn TwigVal TwigVal (-> Bool)
         'wrap-key-updates $ %{} 'CodeEntry
           :doc "|Append TwigChange items wrapped with :update k into acc"
@@ -1542,7 +1434,6 @@
               &>= idx $ &list:count cs
               , acc $ recur k cs (&+ idx 1)
                 append acc $ TwigChange :update k $ &list:nth cs idx
-          :examples $ []
           :schema $ quote $ Fn TwigKey (List TwigChange) Number (List TwigChange)
             -> $ List TwigChange
       :ns $ %{} 'NsEntry
@@ -1597,5 +1488,5 @@
                 [] 1 2 3 4 5 6 7 8
                 vec-add ([] 1 2 3 4) ([] 5 6 7 8)
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns recollect.util
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns recollect.util
