@@ -46,7 +46,12 @@ assert.equal(badResult.fields[0].tag, "missing-key")
 const nameVal = str_$gttwig_val("Ada")
 const scoreVal = num_$gttwig_val(42)
 const nameEntry = twig_entry_tag("name", nameVal)
-assert.ok(nameEntry)
+assert.deepEqual(nameEntry.key, {
+  __enum: "recollect.edn-diff/TwigKey",
+  tag: "tag",
+  fields: ["name"],
+})
+assert.equal(twig_val_$e_(nameEntry.val, nameVal), true)
 assert.equal(twig_val_$e_(nameVal, to_twig_val(nameVal)), true)
 assert.equal(twig_val_$e_(scoreVal, to_twig_val(scoreVal)), true)
 assert.equal(twig_val_$e_(next, to_twig_val(next)), true)

@@ -755,7 +755,7 @@
           :code $ quote $ defn edn-map-entries->twig-entries-total (pairs idx len acc)
             if (&>= idx len) acc $ let
                 entry $ &list:nth pairs idx
-                tk $ edn-value->twig-key $ :key entry
+                tk $ unique-twig-key acc $ edn-value->twig-key (:key entry)
                 tv $ edn-value->twig-val $ :value entry
               recur pairs (&+ idx 1) len $ conj acc $ TwigEntry :key tk :val tv
           :schema $ quote $ Fn
@@ -827,11 +827,21 @@
                 non-scalar-key-edn $ EdnValue :map $ {}
                     EdnValue :bool true
                     EdnValue :string |flag-key
+                colliding-edn $ EdnValue :map $ {}
+                    EdnValue :bool true
+                    EdnValue :string |from-bool
+                  (EdnValue :string |true) (EdnValue :string |from-str)
+                colliding-twig $ edn-value->twig-val colliding-edn
+                empty-map $ TwigVal :map $ []
+                colliding-patched $ patch-twig-val empty-map $ diff-twig-val empty-map colliding-twig
               assert= true $ twig-val= decoded total
               assert= true $ twig-val= total wrapped
               assert= true $ .err? $ edn->twig-val non-scalar-key-edn
               assert= true $ twig-val= (edn-value->twig-val non-scalar-key-edn)
                 TwigVal :map $ [] $ twig-entry-str |true (TwigVal :string |flag-key)
+              assert= true $ twig-val= colliding-twig $ .unwrap
+                parse-twig-val $ format-twig-val colliding-twig
+              assert= true $ twig-val= colliding-twig colliding-patched
             :tags $ #{} :unit
         'fmt-change-list $ %{} 'CodeEntry
           :doc "|Format List TwigChange into Cirru EDN expression strings"
@@ -1437,21 +1447,47 @@
           :tests $ [] $ %{} 'TestEntry (:name |scalar-collections)
             :code $ quote $ let
                 none-str $ assert-type None $ Option String
-                tree $ twig-fields $ []
-                  twig-field :bools $ twig-bool-list $ [] true false
-                  twig-field :nums $ twig-num-list $ [] 1 2
-                  twig-field :strs $ twig-str-list $ [] |a |b
-                  twig-field :tags $ twig-tag-list $ [] :x :y
-                  twig-field :str-set $ twig-str-set $ #{} |only
-                  twig-field :num-set $ twig-num-set $ #{} 5
-                  twig-field :tag-set $ twig-tag-set $ #{} :z
-                  twig-field :tag-str $ twig-tag-str-map $ {} (:a |1)
-                  twig-field :tag-num $ twig-tag-num-map $ {} (:n 10)
-                  twig-field :str-str $ twig-str-str-map $ {} (|k |v)
-                  twig-field :num-str $ twig-num-str-map $ {} (1 |Ada)
-                  twig-field :num-opt $ twig-num-opt-str-map $ {}
-                    1 $ Some |Ada
-                    2 none-str
+                bools $ twig-bool-list $ [] true false
+                nums $ twig-num-list $ [] 1 2
+                strs $ twig-str-list $ [] |a |b
+                tags $ twig-tag-list $ [] :x :y
+                str-set $ twig-str-set $ #{} |only
+                num-set $ twig-num-set $ #{} 5
+                tag-set $ twig-tag-set $ #{} :z
+                tag-str $ twig-tag-str-map $ {} (:a |1)
+                tag-num $ twig-tag-num-map $ {} (:n 10)
+                str-str $ twig-str-str-map $ {} (|k |v)
+                num-str $ twig-num-str-map $ {} (1 |Ada)
+                num-opt $ twig-num-opt-str-map $ {}
+                  1 $ Some |Ada
+                  2 none-str
+                tree $ twig-fields $ [] (twig-field :bools bools) (twig-field :nums nums) (twig-field :strs strs) (twig-field :tags tags) (twig-field :str-set str-set) (twig-field :num-set num-set) (twig-field :tag-set tag-set) (twig-field :tag-str tag-str) (twig-field :tag-num tag-num) (twig-field :str-str str-str) (twig-field :num-str num-str) (twig-field :num-opt num-opt)
+              assert= true $ twig-val= bools $ TwigVal :list
+                [] (TwigVal :bool true) (TwigVal :bool false)
+              assert= true $ twig-val= nums $ TwigVal :list
+                [] (TwigVal :number 1) (TwigVal :number 2)
+              assert= true $ twig-val= strs $ TwigVal :list
+                [] (TwigVal :string |a) (TwigVal :string |b)
+              assert= true $ twig-val= tags $ TwigVal :list
+                [] (TwigVal :tag |x) (TwigVal :tag |y)
+              assert= true $ twig-val= str-set $ TwigVal :list
+                [] $ TwigVal :string |only
+              assert= true $ twig-val= num-set $ TwigVal :list
+                [] $ TwigVal :number 5
+              assert= true $ twig-val= tag-set $ TwigVal :list
+                [] $ TwigVal :tag |z
+              assert= true $ twig-val= tag-str $ TwigVal :map
+                [] $ twig-entry-tag |a $ TwigVal :string |1
+              assert= true $ twig-val= tag-num $ TwigVal :map
+                [] $ twig-entry-tag |n $ TwigVal :number 10
+              assert= true $ twig-val= str-str $ TwigVal :map
+                [] $ twig-entry-str |k $ TwigVal :string |v
+              assert= true $ twig-val= num-str $ TwigVal :map
+                [] $ twig-entry-num 1 $ TwigVal :string |Ada
+              assert= true $ twig-val= num-opt $ TwigVal :map
+                []
+                  twig-entry-num 1 $ TwigVal :string |Ada
+                  twig-entry-num 2 $ TwigVal :nil
               assert= true $ twig-val= tree $ .unwrap
                 parse-twig-val $ format-twig-val tree
             :tags $ #{} :unit
@@ -1597,7 +1633,7 @@
           :code $ quote $ defn twig-map-of-loop (pairs idx len acc)
             if (&>= idx len) acc $ let
                 entry $ &list:nth pairs idx
-                tk $ .to-twig-key $ :key entry
+                tk $ unique-twig-key acc $ .to-twig-key (:key entry)
                 tv $ .to-twig-val $ :value entry
               recur pairs (&+ idx 1) len $ conj acc $ TwigEntry :key tk :val tv
           :schema $ quote $ Fn
@@ -1971,6 +2007,27 @@
                   (:map ys) (twig-entries= xs ys)
                   _ false
           :schema $ quote $ Fn TwigVal TwigVal (-> Bool)
+        'unique-twig-key $ %{} 'CodeEntry
+          :doc "|Preserve TwigKey when unused or disambiguate projected key collisions"
+          :code $ quote $ defn unique-twig-key (entries k)
+            if (twig-map-has? entries k) (unique-twig-key-loop entries k 1) k
+          :schema $ quote $ Fn (List TwigEntry) TwigKey (-> TwigKey)
+        'unique-twig-key-loop $ %{} 'CodeEntry
+          :doc "|Find the first unused suffixed TwigKey when a projected key collides"
+          :code $ quote $ defn unique-twig-key-loop (entries base suffix)
+            let
+                suffix-str $ &str:concat |# $ fmt-edn-num suffix
+                candidate $ match base
+                  (:tag t)
+                    TwigKey :tag $ &str:concat t suffix-str
+                  (:string s)
+                    TwigKey :string $ &str:concat s suffix-str
+                  (:number n)
+                    TwigKey :string $ &str:concat (fmt-edn-num n) suffix-str
+              if (twig-map-has? entries candidate)
+                recur entries base $ &+ suffix 1
+                , candidate
+          :schema $ quote $ Fn (List TwigEntry) TwigKey Number (-> TwigKey)
         'unit->twig-val $ %{} 'CodeEntry (:doc "|Convert Unit into TwigVal :nil")
           :code $ quote $ defn unit->twig-val (_u) (TwigVal :nil)
           :schema $ quote $ Fn Unit (-> TwigVal)
