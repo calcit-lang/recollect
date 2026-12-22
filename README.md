@@ -1,6 +1,11 @@
 # Recollect
 
-Closed static-core structural diff, atomic validated patch, and Cirru EDN wire synchronization library for Calcit (`0.62+`) across **Native**, **JS**, and **WASM**.
+Closed static-core structural diff, atomic validated patch, and Cirru EDN wire synchronization library for Calcit (`0.74.4`) across **Native**, **JS**, and **WASM / WASI**.
+
+## Pure Static Core & Entry Layout
+
+- **Pure library namespaces** (`recollect.edn-diff`, `recollect.util`): zero runtime dependencies (`:dependencies $ {}`), certified with `--static-core` and definition `:tests` across `native`, `js`, and `wasm`.
+- **Browser Demo entry** (`--entry demo`, `recollect.app.*`): UI dependencies (`respo.calcit`, `respo-ui.calcit`, `respo-value.calcit`, `js-ffi`) live in `:dev-dependencies` so library consumers (including Native and WASI targets) do not pull browser packages.
 
 ## 0.4.0 Architecture
 
@@ -57,11 +62,14 @@ See [docs/validated-patch.md](docs/validated-patch.md) for atomic `try-patch-twi
 ## Development
 
 ```bash
-caps --strict --ci && yarn install --immutable
-calcit calcit.cirru --check-only --all-defs
-calcit calcit.cirru test --require-match
+caps --strict --ci && yarn install --immutable && caps verify --toolchain
+calcit calcit.cirru --check-only --all-defs --include-tests
+calcit calcit.cirru --check-only --ns recollect.edn-diff --ns recollect.util --static-core
+calcit calcit.cirru test --ns recollect.edn-diff --backend native,js,wasm --require-match
+calcit calcit.cirru test --ns recollect.util --backend native,js,wasm --require-match
 calcit calcit.cirru --entry test js && node test.mjs
-calcit wasm calcit.cirru --entry test --check-only
+calcit wasm calcit.cirru --check-only
+yarn build:js
 ```
 
 ## License
