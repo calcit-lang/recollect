@@ -3,12 +3,12 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |recollect
   :entries $ {}
-    :default $ {} (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
+    :default $ {} (:init-fn 'recollect.edn-diff/test!) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
       :modules $ []
-    :demo $ {} (:init-fn 'recollect.app.main/main!) (:mode :js) (:reload-fn 'recollect.app.main/reload!) (:target :browser)
+    :demo $ {} (:init-fn 'recollect.app.main/main!) (:reload-fn 'recollect.app.main/reload!) (:target :browser)
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |respo-value.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'recollect.app.updater/Op
-    :test $ {} (:init-fn 'recollect.edn-diff/test!) (:mode :native) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
+    :test $ {} (:init-fn 'recollect.edn-diff/test!) (:reload-fn 'recollect.edn-diff/test!) (:target :native)
       :modules $ []
   :files $ {}
     'recollect.app.comp.container $ %{} 'FileEntry
@@ -852,11 +852,11 @@
             -> $ List String
         'fmt-edn-num $ %{} 'CodeEntry (:doc "|Format Number into Cirru EDN scalar token")
           :code $ quote $ defn fmt-edn-num (n)
-            strip-edn-wrapper $ format-cirru-edn n true
+            strip-edn-wrapper $ format-cirru-edn-as n Number
           :schema $ quote $ Fn Number (-> String)
         'fmt-edn-str $ %{} 'CodeEntry (:doc "|Format String into Cirru EDN string token")
           :code $ quote $ defn fmt-edn-str (s)
-            strip-edn-wrapper $ format-cirru-edn s true
+            strip-edn-wrapper $ format-cirru-edn-as s String
           :schema $ quote $ Fn String (-> String)
         'fmt-edn-tag $ %{} 'CodeEntry
           :doc "|Format Tag payload string into a valid single-token Cirru EDN keyword"

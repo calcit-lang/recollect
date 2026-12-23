@@ -56,4 +56,4 @@ assert.equal(twig_val_$e_(nameVal, to_twig_val(nameVal)), true)
 assert.equal(twig_val_$e_(scoreVal, to_twig_val(scoreVal)), true)
 assert.equal(twig_val_$e_(next, to_twig_val(next)), true)
 
-console.log("recollect 0.5.1 JS tests passed")
+console.log("recollect 0.5.2 JS tests passed")

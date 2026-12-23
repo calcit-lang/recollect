@@ -1,6 +1,6 @@
 # Recollect
 
-Closed static-core structural diff, atomic validated patch, and Cirru EDN wire synchronization library for Calcit (`0.74.4`) across **Native**, **JS**, and **WASM / WASI**.
+Closed static-core structural diff, atomic validated patch, and Cirru EDN wire synchronization library for Calcit (`0.78.0`) across **Native**, **JS**, and **WASM / WASI**.
 
 ## Pure Static Core & Entry Layout
 
