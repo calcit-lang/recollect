@@ -2,7 +2,7 @@
 
 Closed static-core structural diff, atomic validated patch, and Cirru EDN wire synchronization library for Calcit (`0.78.0`) across **Native**, **JS**, and **WASM / WASI**.
 
-Browse source in [Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/recollect).
+Browse source in <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/recollect" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
 
 ## Pure Static Core & Entry Layout
 
