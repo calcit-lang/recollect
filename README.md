@@ -2,6 +2,8 @@
 
 Closed static-core structural diff, atomic validated patch, and Cirru EDN wire synchronization library for Calcit (`0.78.0`) across **Native**, **JS**, and **WASM / WASI**.
 
+Browse source in [Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/recollect).
+
 ## Pure Static Core & Entry Layout
 
 - **Pure library namespaces** (`recollect.edn-diff`, `recollect.util`): zero runtime dependencies (`:dependencies $ {}`), certified with `--static-core` and definition `:tests` across `native`, `js`, and `wasm`.
