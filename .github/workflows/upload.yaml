@@ -33,11 +33,11 @@ jobs:
         corepack prepare yarn@4.18.0 --activate
         yarn --version
 
-    - uses: calcit-lang/setup-calcit@v1.5.4
+    - id: calcit
+      uses: calcit-lang/setup-calcit@v1.6.1
       with:
         tools: calcit,caps
         deps-file: deps.cirru
-        caps-version: "0.2.1"
 
     - uses: dtolnay/rust-toolchain@stable
 
@@ -70,27 +70,8 @@ jobs:
         calcit calcit.cirru test --ns recollect.util --backend native,js,wasm --require-match
         calcit calcit.cirru --entry test
 
-    - name: Load released shared test runner
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: calcit-lang/calcit
-        ref: 0.78.0
-        path: .calcit/core-test-tools
-        persist-credentials: false
-        sparse-checkout-cone-mode: false
-        sparse-checkout: |
-          /scripts/run-core-tests.mjs
-          /scripts/core-test-protocol.mjs
-          /scripts/core-tests-exclusions.cirru
-          /docs/installation/wasm-support.md
-
     - name: Replay definition tests on native, JavaScript, and WASM
-      run: |
-        export CALCIT_BIN="$(command -v calcit)"
-        node .calcit/core-test-tools/scripts/run-core-tests.mjs \
-          --snapshot calcit.cirru --entry default --backend native,js,wasm \
-          --exclusions .calcit/core-test-tools/scripts/core-tests-exclusions.cirru \
-          --support-matrix .calcit/core-test-tools/docs/installation/wasm-support.md
+      run: calcit calcit.cirru test --entry default --backend native,js,wasm --require-match
 
     - name: "js tests"
       run: >
