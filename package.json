@@ -7,9 +7,6 @@
     "build:js": "calcit calcit.cirru --entry demo js && yarn vite build --base=./",
     "test": "yarn test:calcit && yarn test:js"
   },
-  "dependencies": {
-    "@calcit/procs": "0.78.0"
-  },
   "devDependencies": {
     "bottom-tip": "^0.1.5",
     "vite": "^8.3.1"
